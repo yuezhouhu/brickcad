@@ -2,12 +2,28 @@
 theme(), and a family of official models for describe_model(like=) for six of them)."""
 import gzip
 import json
+import os
 
 import pytest
 
 
 def J(s):
     return json.loads(s)
+
+
+def _is_link(path):
+    return path.is_symlink() or path.is_junction()
+
+
+def _make_link(link, target):
+    """Make a directory link: a symlink, or on Windows a junction when symlinks need extra rights."""
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            raise
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
 
 
 def _gz(path, rows):
@@ -90,7 +106,7 @@ def test_a_themes_official_models_are_found_by_its_sets(toy_tables, tmp_path):
     omr = tmp_path / "omr"
     omr.mkdir()
     for f in ("100-1.mpd", "200-1.mpd", "999-1.mpd"):
-        (omr / f).write_text("0 x\n")
+        (omr / f).write_text("0 x\n", encoding="utf-8")
     assert th.omr_models([1002], omr) == ["100-1.mpd"]
     assert th.omr_models([1004], omr) == ["200-1.mpd"]
 
@@ -145,7 +161,7 @@ def test_a_model_is_set_against_a_themes_official_models(tmp_path, monkeypatch):
         for i in range(8):
             rows.append(f"1 15 {i * 80 + (40 if level % 2 else 0)} {-24 * level} 0 1 0 0 0 1 0 0 0 1 3001.dat")
     p = tmp_path / "wall.ldr"
-    p.write_text("\n".join(rows + ["0 NOFILE", ""]))
+    p.write_text("\n".join(rows + ["0 NOFILE", ""]), encoding="utf-8")
     m.open_model(str(p))
     st = J(m.describe_model(like="train"))["style"]
     assert st["against"].startswith("46 official trains") and st["of"] == 14 and st["within"] < 14
@@ -164,15 +180,15 @@ def test_setup_links_every_skill(tmp_path):
     have = sorted(d.name for d in (root / "skills").iterdir() if (d / "SKILL.md").is_file())
     assert "brickcad" in have
     (tmp_path / ".claude" / "skills").mkdir(parents=True)
-    (tmp_path / ".claude" / "skills" / "brickcad").symlink_to(tmp_path)        # one there already: left alone
+    _make_link(tmp_path / ".claude" / "skills" / "brickcad", tmp_path)        # one there already: left alone
     cli._setup(str(tmp_path), False)
     assert not (tmp_path / ".mcp.json").exists()
     cli._setup(str(tmp_path), True)
-    cfg = json.loads((tmp_path / ".mcp.json").read_text())
+    cfg = json.loads((tmp_path / ".mcp.json").read_text(encoding="utf-8"))
     assert cfg["mcpServers"]["brickcad"]["args"] == ["mcp"]
     for name in have:
         link = tmp_path / ".claude" / "skills" / name
-        assert link.is_symlink()
+        assert _is_link(link)
         if name != "brickcad":
             assert link.resolve() == (root / "skills" / name).resolve()
     assert (tmp_path / ".claude" / "skills" / "brickcad").resolve() == tmp_path.resolve()

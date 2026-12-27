@@ -71,7 +71,7 @@ def test_a_script_that_placed_colours_never_made_hears_it_at_its_end(tmp_path):
             "m.place_on_grid('3062b', 'Dark_Tan', cell=[12, 2], level=1)\nm.place_on_grid('3062b', 'Dark_Tan', cell=[13, 2], level=1)\n"
             "m.place_on_grid('3001', 'Red', cell=[20, 2], level=1)\n")
     env = dict(os.environ, PYTHONPATH=str(Path(brickcad.__file__).parents[1]), BRICKCAD_OUT=str(tmp_path), BRICKCAD_REPLAY="0")
-    got = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=600)
+    got = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=600, encoding="utf-8")
     line = next(x for x in got.stderr.splitlines() if "no set had them in" in x)
     assert "3062b in Dark_Tan (2 calls)" in line and "3460 in Pearl_Gold" in line and "3001" not in line
     # ... and at the call, the first time each part and colour come (a fire station's and a seaside bookshop's
@@ -713,7 +713,7 @@ def test_named_poses_are_kept_with_the_model(tmp_path, monkeypatch):
     assert back["moved"] == 2 and json.loads(m.check())["ok"]
     path = tmp_path / "posed.ldr"
     m.save_model(str(path))
-    assert sum("!BRICKCAD POSE" in ln for ln in path.read_text().splitlines()) == 10
+    assert sum("!BRICKCAD POSE" in ln for ln in path.read_text(encoding="utf-8").splitlines()) == 10
     m.open_model(str(path))
     listed = {x["name"]: x["parts_that_stand_elsewhere_now"] for x in json.loads(m.show_pose())["poses"]}
     assert listed == {"as_built": 0, "head_turned": 2}
@@ -769,7 +769,7 @@ def test_what_a_group_in_the_air_rests_on_is_named_the_same_every_time(tmp_path)
     for seed in ("1", "2", "3", "4"):
         env = dict(os.environ, PYTHONHASHSEED=seed, BRICKCAD_MODEL_MEMO="0", BRICKCAD_OUT=str(tmp_path / seed))
         out = subprocess.run([sys.executable, "-c", code, str(FIX / "heli_engine_rotor.mpd")], env=env,
-                             capture_output=True, text=True, timeout=600)
+                             capture_output=True, text=True, timeout=600, encoding="utf-8")
         assert out.returncode == 0, out.stderr[-2000:]
         seen.add(out.stdout.strip().splitlines()[-1])
     assert seen == {json.dumps(["p54"])}
@@ -995,7 +995,7 @@ def test_submodels_nothing_places_and_a_model_compared_with_the_one_it_was_made_
     assert c["n_added"] == 3 and [(r["part"], r["colour"]) for r in c["taken_out"]] == [("3001", "Red")]
     # a parts list without its columns says what it wants
     bad = tmp_path / "list.csv"
-    bad.write_text("id,qty\n3001,2\n")
+    bad.write_text("id,qty\n3001,2\n", encoding="utf-8")
     assert "no column named part" in json.loads(m.bom(compare_to=str(bad)))["error"]
     # the placing removed: the definition stays, and is said to
     assert "still placed" in json.loads(m.remove_submodel("axle"))["error"]
@@ -1218,7 +1218,7 @@ def test_a_street_of_buildings_is_set_against_the_family_building_by_building(tm
                 rows.append(f"1 {col} {i * 80 + (40 if level % 2 else 0)} {-24 * level} 0 1 0 0 0 1 0 0 0 1 3001.dat")
         rows.append("0 NOFILE")
     p_ = tmp_path / "street.mpd"
-    p_.write_text("\n".join(rows + [""]))
+    p_.write_text("\n".join(rows + [""]), encoding="utf-8")
     m.open_model(str(p_))
     st = json.loads(m.describe_model(like="modular"))["style"]
     each = st["each_placed"]["rows"]
@@ -1238,7 +1238,7 @@ def test_a_wall_of_plain_bricks_is_set_against_the_official_buildings(tmp_path, 
         for i in range(8):
             rows.append(f"1 15 {i * 80 + (40 if level % 2 else 0)} {-24 * level} 0 1 0 0 0 1 0 0 0 1 3001.dat")
     p = tmp_path / "wall.ldr"
-    p.write_text("\n".join(rows + ["0 NOFILE", ""]))
+    p.write_text("\n".join(rows + ["0 NOFILE", ""]), encoding="utf-8")
     m.open_model(str(p))
     st = json.loads(m.describe_model(like="modular"))["style"]
     out = {r["measure"]: r for r in st["outside_what_any_of_them_does"]}

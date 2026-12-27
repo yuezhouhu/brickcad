@@ -16,7 +16,7 @@ FIX = Path(__file__).parent / "fixtures"
 
 def _open(tmp_path, lib, analyzer, text, name="m.ldr"):
     p = tmp_path / name
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     return Session.open(p, lib=lib, analyzer=analyzer)
 
 

@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
-EXE = Path(sys.executable).parent / "brickcad"
+from brickcad.cli import _script
+
+EXE = _script()
 
 
 async def _run(tmp):
@@ -1155,5 +1157,5 @@ def test_every_tool_is_registered_under_its_own_name():
     public = {n for n, f in vars(m).items() if inspect.isfunction(f) and f.__module__ == m.__name__
               and not n.startswith("_")}
     assert public - names == {"main"}
-    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text()
+    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
     assert f"with {len(names)} tools in all" in readme

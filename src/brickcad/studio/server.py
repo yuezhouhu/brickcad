@@ -30,9 +30,24 @@ import webbrowser
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web" / "studio"
-_TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".hdr": "application/octet-stream",
-          ".jpg": "image/jpeg", ".png": "image/png", ".json": "application/json", ".txt": "text/plain",
-          ".md": "text/markdown"}
+# Fixed types: the Windows registry can call .js plain text, which browsers refuse for modules, and it names
+# others differently - the page's own files are always served as these.
+_TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".html": "text/html",
+          ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
+          ".webp": "image/webp", ".hdr": "application/octet-stream", ".woff2": "font/woff2",
+          ".bin": "application/octet-stream", ".txt": "text/plain", ".md": "text/markdown"}
+
+
+def _static_file(rel: str) -> Path | None:
+    """The file under the studio's web folder a request names, or None: never outside it, whatever the separator
+    ("..\\", "%5c"), a drive letter ("C:/...") or a UNC path ("\\\\server\\share")."""
+    r = rel.replace("\\", "/")
+    if r.startswith("/") or ":" in r or ".." in r.split("/"):
+        return None
+    p = (WEB / r).resolve()
+    if WEB.resolve() not in p.parents or not p.is_file():
+        return None
+    return p
 
 
 class Studio:
@@ -292,12 +307,11 @@ class Studio:
                                 headers={"Cache-Control": "no-cache"})
 
         async def static(req):
-            rel = req.path_params["path"]
-            p = (WEB / rel).resolve()
-            if WEB.resolve() not in p.parents or not p.is_file():
+            p = _static_file(req.path_params["path"])
+            if p is None:
                 return JSONResponse({"error": "not found"}, 404)
-            heavy = p.suffix in (".hdr", ".jpg", ".png") or "vendor" in p.parts
-            return FileResponse(p, media_type=_TYPES.get(p.suffix, None),
+            heavy = p.suffix.lower() in (".hdr", ".jpg", ".png") or "vendor" in p.parts
+            return FileResponse(p, media_type=_TYPES.get(p.suffix.lower(), "application/octet-stream"),
                                 headers={"Cache-Control": "max-age=86400" if heavy else "no-cache"})
 
         async def session(req):
@@ -428,7 +442,8 @@ def listen(host: str, port: int, tries: int = 30):
     last = None
     for p in ([0] if port == 0 else range(port, port + tries)):
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # (on Windows SO_REUSEADDR lets a second server take a port in use: there it is asked for alone)
+        sock.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
         try:
             sock.bind((host, p))
             sock.listen(128)

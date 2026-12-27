@@ -14,6 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ..filenames import writable_name
+
 
 def edit(st, s, req: dict) -> dict:
     op = req.get("op")
@@ -289,9 +291,9 @@ def _save(st, s, req, model):
         if src is not None and Path(src).suffix.lower() in (".mpd", ".ldr") and Path(src).resolve().is_relative_to(here):
             suggest = Path(src).resolve()
         else:
-            suggest = _free(here / f"{Path(src).stem if src is not None else Path(s.main).stem}.mpd")
+            suggest = _free(here / f"{Path(src).stem if src is not None else Path(writable_name(s.main)).stem}.mpd")
         return dict(ok=False, need_path=True, suggest=str(suggest))
-    p = Path(path).expanduser() if path else Path(s.path)
+    p = Path(writable_name(path)).expanduser() if path else Path(s.path)
     if not p.is_absolute():
         p = st.m._here() / p
     if p.suffix.lower() not in (".mpd", ".ldr"):

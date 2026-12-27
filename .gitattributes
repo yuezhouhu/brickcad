@@ -1,3 +1,5 @@
 *.ldr -text
 *.mpd -text
 *.dat -text
+# (a shell script checked out with Windows' line ends does not run in WSL or Git Bash)
+*.sh text eol=lf

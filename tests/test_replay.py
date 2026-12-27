@@ -43,9 +43,9 @@ def _run(tmp, variant, replay):
     env = {**os.environ, "BRICKCAD_OUT": str(tmp), "BRICKCAD_REPLAY": "1" if replay else "0",
            "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
     p = subprocess.run([sys.executable, str(tmp / "script.py"), variant], env=env, capture_output=True, text=True,
-                       timeout=300)
+                       timeout=300, encoding="utf-8")
     assert p.returncode == 0, p.stderr[-2000:]
-    return json.loads(p.stdout.strip().splitlines()[-1]), (tmp / "town2.mpd").read_text(), p.stderr
+    return json.loads(p.stdout.strip().splitlines()[-1]), (tmp / "town2.mpd").read_text(encoding="utf-8"), p.stderr
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def m(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("variant", ["changed", "undo"])
 def test_a_script_run_again_gets_the_answers_working_them_out_gives(tmp_path, variant):
-    (tmp_path / "script.py").write_text(SCRIPT)
+    (tmp_path / "script.py").write_text(SCRIPT, encoding="utf-8")
     cold, cold_file, _ = _run(tmp_path, variant, replay=False)
     _run(tmp_path, "same", replay=True)                     # (what is kept: the script as it was)
     again, again_file, err = _run(tmp_path, "same", replay=True)
@@ -94,13 +94,13 @@ def test_a_script_that_saves_along_the_way_is_answered_up_to_what_changed(tmp_pa
     anything had changed (46 of 370 calls answered; 25 of 363 of a restaurant's, round 34). A file a call writes
     is not in its key: a run after a change answers every call up to the change."""
     import re
-    (tmp_path / "saves.py").write_text(SAVES)
+    (tmp_path / "saves.py").write_text(SAVES, encoding="utf-8")
     env = {**os.environ, "BRICKCAD_OUT": str(tmp_path), "BRICKCAD_REPLAY": "1",
            "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
 
     def run(variant):
         p = subprocess.run([sys.executable, str(tmp_path / "saves.py"), variant], env=env, capture_output=True,
-                           text=True, timeout=300)
+                           text=True, timeout=300, encoding="utf-8")
         assert p.returncode == 0, p.stderr[-2000:]
         got = re.search(r"(\d+) of (\d+) calls were answered", p.stderr)
         return (int(got.group(1)), int(got.group(2))) if got else (0, None), p.stderr
@@ -157,16 +157,16 @@ def test_a_script_goes_on_from_a_run_before_once_the_model_stands_as_it_stood(tm
     nothing, a restaurant's script spent 40 of its 48 seconds on one undo). Every answer, and the file, as working
     them all out gives. Round 35."""
     import re
-    (tmp_path / "script.py").write_text(PROBED)
+    (tmp_path / "script.py").write_text(PROBED, encoding="utf-8")
     env = {**os.environ, "BRICKCAD_OUT": str(tmp_path), "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
 
     def run(variant, replay=True):
         p = subprocess.run([sys.executable, str(tmp_path / "script.py"), variant], capture_output=True, text=True,
-                           env={**env, "BRICKCAD_REPLAY": "1" if replay else "0"}, timeout=600)
+                           env={**env, "BRICKCAD_REPLAY": "1" if replay else "0"}, timeout=600, encoding="utf-8")
         assert p.returncode == 0, p.stderr[-2000:]
         got = re.search(r"(\d+) of (\d+) calls were answered", p.stderr)
         sync = re.search(r"it stood so again (\d+) time", p.stderr)
-        return (json.loads(p.stdout.strip().splitlines()[-1]), (tmp_path / "town2.mpd").read_text(),
+        return (json.loads(p.stdout.strip().splitlines()[-1]), (tmp_path / "town2.mpd").read_text(encoding="utf-8"),
                 int(got.group(1)) if got else 0, int(sync.group(1)) if sync else 0, p.stderr)
 
     cold = {v: run(v, replay=False)[:2] for v in ("probe", "green")}

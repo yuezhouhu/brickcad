@@ -41,4 +41,4 @@ for name, (f, n) in res.items():
     print(f"{name:10s} flagged {f}/{n} ({100*f/max(n,1):.0f}%)")
 for m in missed[:40]:
     print("  missed", m)
-json.dump(missed, open("corpus/mutations_missed.json", "w"))
+json.dump(missed, open("corpus/mutations_missed.json", "w", encoding="utf-8"))

@@ -1,6 +1,6 @@
 """Project-local MCP and skill registration through the brickcad CLI."""
 import json
-import sys
+import os
 import tomllib
 from pathlib import Path
 
@@ -9,19 +9,44 @@ import pytest
 from brickcad import cli
 
 
+def _is_link(path):
+    return path.is_symlink() or path.is_junction()
+
+
+def _make_link(link, target):
+    """Make a directory link: a symlink, or on Windows a junction when symlinks need extra rights."""
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            raise
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+
+
+def _link_target(path):
+    target = str(path.readlink())
+    if target.startswith("\\\\?\\"):
+        target = target[4:]          # a junction's readlink has the Windows extended-path prefix
+    return Path(target)
+
+
 def test_codex_setup_previews_and_registers_every_skill(tmp_path, capsys):
-    project = tmp_path / '模型 "test"'
+    # Quotes are legal in a POSIX folder name but not on Windows; keep a non-ASCII folder name on both.
+    project = tmp_path / ('模型 "test"' if os.name != "nt" else "模型 test")
     args = ["setup", "--client", "codex", "--target", str(project)]
     cli.main(args)
-    preview = capsys.readouterr().out
+    preview = capsys.readouterr().out.replace("\\", "/")
     assert "[mcp_servers.brickcad]" in preview and ".agents/skills/brickcad" in preview
     assert not project.exists()
 
     cli.main([*args, "--apply"])
     config = project / ".codex" / "config.toml"
     server = tomllib.loads(config.read_text(encoding="utf-8"))["mcp_servers"]["brickcad"]
+    exe = cli._script()
+    assert exe.is_file()
     assert server == {
-        "command": str(Path(sys.executable).parent / "brickcad"),
+        "command": str(exe),
         "args": ["mcp"],
         "cwd": str(project.resolve()),
         "env": {"BRICKCAD_OUT": str(project.resolve() / "brickcad_out")},
@@ -29,7 +54,7 @@ def test_codex_setup_previews_and_registers_every_skill(tmp_path, capsys):
     skills = Path(cli.__file__).resolve().parents[2] / "skills"
     for skill in skills.glob("*/SKILL.md"):
         link = project / ".agents" / "skills" / skill.parent.name
-        assert link.is_symlink() and link.resolve() == skill.parent
+        assert _is_link(link) and link.resolve() == skill.parent
     assert not (project / ".mcp.json").exists()
     assert not (project / ".claude").exists()
 
@@ -50,7 +75,10 @@ def test_codex_setup_preserves_project_settings_and_skills(tmp_path, monkeypatch
     )
     skills = Path(".agents/skills")
     (skills / "brickcad").mkdir(parents=True)
-    (skills / "lego-city").symlink_to(tmp_path / "missing")
+    missing = tmp_path / "missing"
+    missing.mkdir()                                      # Windows junctions cannot point at a missing path
+    _make_link(skills / "lego-city", missing)
+    missing.rmdir()
 
     args = ["setup", "--client", "codex", "--apply"]
     cli.main(args)
@@ -65,8 +93,8 @@ def test_codex_setup_preserves_project_settings_and_skills(tmp_path, monkeypatch
     assert server["command"] != "old" and server["args"] == ["mcp"]
     assert server["tool_timeout_sec"] == 180
     assert server["env"] == {"BRICKCAD_OUT": str(tmp_path.resolve() / "brickcad_out"), "BRICKCAD_CACHE": "cache"}
-    assert not (skills / "brickcad").is_symlink()
-    assert (skills / "lego-city").readlink() == tmp_path / "missing"
+    assert not _is_link(skills / "brickcad")
+    assert _is_link(skills / "lego-city") and _link_target(skills / "lego-city") == missing
     assert Path(".mcp.json").read_bytes() == claude
 
 
@@ -97,3 +125,38 @@ def test_codex_setup_leaves_invalid_or_conflicting_config_untouched(tmp_path, ex
         cli.main(["setup", "--client", "codex", "--target", str(tmp_path), "--apply"])
     assert config.read_text(encoding="utf-8") == existing
     assert not (tmp_path / ".agents").exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="junctions are the Windows fallback for symlinks")
+def test_setup_links_skills_with_junctions_when_symlinks_are_not_allowed(tmp_path, monkeypatch):
+    def refuse_symlink(self, target, target_is_directory=False):
+        raise OSError("symlink privilege missing")
+
+    monkeypatch.setattr(Path, "symlink_to", refuse_symlink)
+    project = tmp_path / "project"
+    cli.main(["setup", "--target", str(project), "--apply"])
+    skills = project / ".claude" / "skills"
+    for skill in (Path(cli.__file__).resolve().parents[2] / "skills").glob("*/SKILL.md"):
+        link = skills / skill.parent.name
+        assert link.is_junction() and not link.is_symlink()
+        assert link.resolve() == skill.parent.resolve()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the copy is the last resort on Windows only")
+def test_setup_copies_skills_when_neither_symlinks_nor_junctions_work(tmp_path, monkeypatch, capsys):
+    def refuse_symlink(self, target, target_is_directory=False):
+        raise OSError("symlinks not permitted")
+
+    def refuse_junction(src, dst):
+        raise OSError("junctions not supported here")
+
+    monkeypatch.setattr(Path, "symlink_to", refuse_symlink)
+    monkeypatch.setattr(cli, "_create_junction", refuse_junction)
+    project = tmp_path / "project"
+    cli.main(["setup", "--target", str(project), "--apply"])
+    out = capsys.readouterr().out
+    assert "copy" in out and "must be refreshed" in out
+    skills = project / ".claude" / "skills"
+    for skill in (Path(cli.__file__).resolve().parents[2] / "skills").glob("*/SKILL.md"):
+        copied = skills / skill.parent.name
+        assert not _is_link(copied) and (copied / "SKILL.md").is_file()

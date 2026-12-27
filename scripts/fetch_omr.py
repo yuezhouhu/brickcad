@@ -51,7 +51,7 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     index = {}
-    for line in (ROOT / "scripts" / "omr_index.tsv").read_text().splitlines():
+    for line in (ROOT / "scripts" / "omr_index.tsv").read_text(encoding="utf-8").splitlines():
         sid, rest = line.split("\t", 1)
         index[rest.split(" | ")[0].strip()] = sid
     want = set(s for s in a.sets.split(",") if s)

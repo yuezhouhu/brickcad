@@ -173,7 +173,7 @@ def test_sculpture(tmp_path, sess):
     f = [(1, 2, 3), (1, 3, 4), (5, 7, 6), (5, 8, 7), (1, 5, 6), (1, 6, 2), (2, 6, 7), (2, 7, 3), (3, 7, 8),
          (3, 8, 4), (4, 8, 5), (4, 5, 1)]
     p = tmp_path / "box.obj"
-    p.write_text("".join(f"v {a} {b} {c}\n" for a, b, c in v) + "".join(f"f {a} {b} {c}\n" for a, b, c in f))
+    p.write_text("".join(f"v {a} {b} {c}\n" for a, b, c in v) + "".join(f"f {a} {b} {c}\n" for a, b, c in f), encoding="utf-8")
     r = sess.sculpture(p, width=6, color="Red")
     assert r["plates"] > 0 and r["pieces"] == 1 and r["floating"] == 0
     assert sess.check()["n_collisions"] == 0
@@ -480,7 +480,7 @@ def test_an_instruction_page_turns_to_where_its_new_parts_show(tmp_path, monkeyp
     m.open_model(str(Path(__file__).parent / "fixtures" / "drawbridge_worm.mpd"))
     r = json.loads(m.make_instructions(out_dir=str(tmp_path / "ins"), lat=30, lon=35))
     assert 18 in r["camera_moved_to_show_the_new_parts"] and "new_parts_hidden" not in r
-    steps = json.loads(Path(r["steps_json"]).read_text())
+    steps = json.loads(Path(r["steps_json"]).read_text(encoding="utf-8"))
     assert steps[17]["page"] == 18 and {x["part"] for x in steps[17]["parts"]} >= {"6589", "6632", "6587"}
     # a page with a camera of its own was not looked at: any view given took it off the list, shown or not
     # (a designer "fixed" thirty pages of a building with one view from above, and looked at one of them).
@@ -602,7 +602,7 @@ def test_check_answers_kept_on_disk_between_processes(tmp_path):
 
     def run(out, **env):
         e = dict(os.environ, PYTHONPATH=src, BRICKCAD_OUT=str(out), **env)
-        r = subprocess.run([sys.executable, "-c", code, model], capture_output=True, text=True, env=e, timeout=600)
+        r = subprocess.run([sys.executable, "-c", code, model], capture_output=True, text=True, env=e, timeout=600, encoding="utf-8")
         assert r.returncode == 0, r.stderr[-2000:]
         return r.stdout.strip().splitlines()[-1]
     a = run(tmp_path / "a")
@@ -725,11 +725,11 @@ def test_a_model_is_saved_under_the_name_it_was_given(tmp_path, monkeypatch):
     J(m.place_on_grid("3001", "Red", cell=[0, 0], level=0, model="e_floor1.ldr"))      # (any case reaches it)
     J(m.add_part("E_floor1.ldr", "16", at=[0, 0, 0]))
     J(m.save_model(str(tmp_path / "block.mpd")))
-    text = (tmp_path / "block.mpd").read_text()
+    text = (tmp_path / "block.mpd").read_text(encoding="utf-8")
     for line in ("0 FILE block_E.ldr", "0 Name: block_E.ldr", "0 FILE E_floor1.ldr", "0 Name: E_floor1.ldr"):
         assert line in text.splitlines()
     assert any(x.startswith("1 16 ") and x.endswith(" E_floor1.ldr") for x in text.splitlines())
     J(m.open_model(str(tmp_path / "block.mpd")))
     J(m.save_model(str(tmp_path / "again.mpd")))
-    assert (tmp_path / "again.mpd").read_text() == text
+    assert (tmp_path / "again.mpd").read_text(encoding="utf-8") == text
     assert J(m.new_model("plain")) == {"model": "plain.ldr"}

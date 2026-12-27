@@ -64,7 +64,7 @@ def test_a_doors_swing_is_noted_and_what_stands_in_it_is_named(tmp_path):
     # the note is the model's: saved with it, there when it is opened again
     out = tmp_path / "door.ldr"
     m.save_model(str(out))
-    assert "0 !BRICKCAD ROOM p3 p2 turn 0 152 0 60616b Door 1 x 4 x 6 Smooth with Chamfer" in out.read_text()
+    assert "0 !BRICKCAD ROOM p3 p2 turn 0 152 0 60616b Door 1 x 4 x 6 Smooth with Chamfer" in out.read_text(encoding="utf-8")
     m.open_model(str(out))
     r = J(m.room())
     assert r["noted"] == 1 and not r["ok"] and r["motions"][0]["in_its_room"][0]["part"] == b["id"]

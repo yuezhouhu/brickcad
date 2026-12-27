@@ -11,7 +11,7 @@ from brickcad.analysis import Analyzer
 lib = Library(); an = Analyzer(lib)
 moved = {}
 for f in glob.glob("data/ldraw/parts/*.dat"):
-    with open(f, errors="replace") as fh:
+    with open(f, errors="replace", encoding="utf-8") as fh:
         if not fh.readline().startswith("0 ~Moved to"):
             continue
         for line in fh:
@@ -22,7 +22,7 @@ for f in glob.glob("data/ldraw/parts/*.dat"):
                 break
 uses = collections.defaultdict(set)
 for f in sorted(glob.glob("corpus/omr/*.mpd")):
-    for line in open(f, errors="replace"):
+    for line in open(f, errors="replace", encoding="utf-8"):
         if line.startswith("1 ") and line.split()[-1].lower() in moved:
             uses[f].add(line.split()[-1].lower())
 
@@ -40,10 +40,10 @@ for f, ps in sorted(uses.items()):
     for p in sorted(ps):
         try:
             a = stats(f, {p})
-            txt = open(f, errors="replace").read()
+            txt = open(f, errors="replace", encoding="utf-8").read()
             txt2 = re.sub(r"(?im)^(1\s.*\s)" + re.escape(p) + r"\s*$", lambda m: m.group(1) + moved[p], txt)
             out = os.path.join(tmp, os.path.basename(f))
-            open(out, "w").write(txt2)
+            open(out, "w", encoding="utf-8").write(txt2)
             b = stats(out, {moved[p]})
         except Exception as e:
             print("ERR", f, p, e, flush=True)

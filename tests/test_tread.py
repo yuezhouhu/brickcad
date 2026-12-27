@@ -71,7 +71,7 @@ def test_a_tread_laid_round_two_sprockets(tmp_path):
     # it goes into the file and comes back as a tread; taken off, its links are gone with it
     path = tmp_path / "track.mpd"
     m.save_model(str(path))
-    assert "0 !BRICKCAD TREAD [link=57518]" in path.read_text()
+    assert "0 !BRICKCAD TREAD [link=57518]" in path.read_text(encoding="utf-8")
     m.open_model(str(path))
     s = m._sess()
     assert J(m.mechanism())["gear_meshes"][0]["kind"] == "chain or tread"

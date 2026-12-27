@@ -35,4 +35,4 @@ def model(lines, plates=(0, 0), name="wordmark"):
     return "\n".join([f"0 FILE {name}.ldr", f"0 {name}", f"0 Name: {name}.ldr", "0 Author: brickcad", "0 !LDRAW_ORG Unofficial_Model", *out, "0 NOFILE", ""])
 if __name__ == "__main__":
     for name, lines, p in (("wordmark", ["brickcad"], (1, 0)), ("wordmark-stacked", ["brick", "cad"], (0, 0)), ("mark", ["b"], (0, 0))):
-        t = model(lines, p, name); (H/f"{name}.mpd").write_text(t); print(name, t.count("\n1 "), "parts", cells(lines)[1:])
+        t = model(lines, p, name); (H/f"{name}.mpd").write_text(t, encoding="utf-8"); print(name, t.count("\n1 "), "parts", cells(lines)[1:])

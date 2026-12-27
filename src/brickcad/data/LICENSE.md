@@ -11,4 +11,5 @@ under the same licence:
 | `overlay/*.dat` | connectors the library lacks, or has in a form that does not fit | written for brickcad in the library's syntax; some lines are the same as the library's |
 
 You may use, change and share them, also commercially, if you credit the source, say what you changed and keep the same
-licence. The library itself is not in this repository: `scripts/bootstrap.sh` fetches it.
+licence. The library itself is not in this repository: `scripts/bootstrap.sh` (on Windows
+`scripts/bootstrap.py`) fetches it.

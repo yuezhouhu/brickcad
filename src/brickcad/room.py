@@ -439,8 +439,11 @@ def _save(s, model=None):
         tmp = f.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_bytes(pickle.dumps(dict(version=VERSION, items=out)))
         os.replace(tmp, f)
-    except OSError:
-        pass
+    except OSError:                      # (on Windows also: another process is reading the file)
+        try:
+            tmp.unlink(missing_ok=True)
+        except (OSError, NameError):
+            pass
 
 
 def swept(s, model=None, budget=240.0, fresh=False, farm=False) -> list:
@@ -926,7 +929,8 @@ def _farm(s, model, jobs, budget) -> list:
                                      job=job), fh)
                 procs.append((i, jf, subprocess.Popen(
                     [sys.executable, "-c", "import sys; from brickcad import room; room._work(sys.argv[1])", jf],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)))
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))))
             for item in list(procs):
                 i, jf, pr = item
                 if pr.poll() is None:
@@ -946,7 +950,8 @@ def _farm(s, model, jobs, budget) -> list:
         for _, _, pr in procs:
             try:
                 pr.kill()
-            except OSError:
+                pr.wait(5)               # (Windows does not delete a folder a process still has files open in)
+            except (OSError, subprocess.TimeoutExpired):
                 pass
         shutil.rmtree(d, ignore_errors=True)
     return out

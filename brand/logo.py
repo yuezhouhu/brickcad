@@ -30,13 +30,15 @@ def pattern(name, q, dx, dy, low, top, r):
     return f'<pattern id="{name}" x="{dx:g}" y="{dy:g}" width="{q:g}" height="{q:g}" patternUnits="userSpaceOnUse"><circle cx="{q/2:g}" cy="{q*.59:g}" r="{r:.2f}" fill="{low}"/><circle cx="{q/2:g}" cy="{q*.46:g}" r="{r*.94:.2f}" fill="{top}"/></pattern>'
 svg = lambda w, h, body, t="brickcad": f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}" role="img" aria-label="{t}">{body}</svg>\n'
 full, w, h = cells(["brickcad"]); u = 20
-(OUT/"wordmark.svg").write_text(svg(w*u, h*u+9, letters(full, u, 0, 0, 9)))
-(OUT/"wordmark-flat.svg").write_text(svg(w*u, h*u, f'<path fill="currentColor" d="{outline(full, u)}"/>'))
+(OUT/"wordmark.svg").write_text(svg(w*u, h*u+9, letters(full, u, 0, 0, 9)), encoding="utf-8")
+(OUT/"wordmark-flat.svg").write_text(svg(w*u, h*u, f'<path fill="currentColor" d="{outline(full, u)}"/>'),
+    encoding="utf-8")
 b, bw, bh = cells(["b"])
 def plate(n, size, r):          # a navy plate with its studs; none where the corner is cut
     q = size/n; e = 3; d = f"M{e*q:g} 0H{size-e*q:g}V{q:g}H{size-q:g}V{e*q:g}H{size:g}V{size-e*q:g}H{size-q:g}V{size-q:g}H{size-e*q:g}V{size:g}H{e*q:g}V{size-q:g}H{q:g}V{size-e*q:g}H0V{e*q:g}H{q:g}V{q:g}H{e*q:g}z"
     return pattern("p", q, 0, 0, NAVY2, "#254683", q*.29)+f'<rect width="{size}" height="{size}" rx="{r}" fill="{NAVY}"/><path fill="url(#p)" d="{d}"/>'
 S = 512; n = 18; c = S/n*2
-(OUT/"mark.svg").write_text(svg(S, S, plate(n, S, 112)+letters(b, c, S/n*5, S/n*2, 20)))
-(OUT/"mark-flat.svg").write_text(svg(64, 64, f'<rect width="64" height="64" rx="14" fill="{NAVY}"/><path fill="{TOP}" d="{outline(b, 8, 16, 4)}"/>'))
+(OUT/"mark.svg").write_text(svg(S, S, plate(n, S, 112)+letters(b, c, S/n*5, S/n*2, 20)), encoding="utf-8")
+(OUT/"mark-flat.svg").write_text(svg(64, 64, f'<rect width="64" height="64" rx="14" fill="{NAVY}"/><path fill="{TOP}" d="{outline(b, 8, 16, 4)}"/>'),
+    encoding="utf-8")
 print(*(f"{p.name} {p.stat().st_size}" for p in sorted(OUT.glob("*.svg"))))

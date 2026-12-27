@@ -27,6 +27,6 @@ for name, (size, lic, br) in seen.items():
     rows.append((name, len(big), size, lic))
     time.sleep(1.5)
 rows.sort(key=lambda r: -r[1])
-json.dump(rows, open(sys.argv[1], "w"), indent=0)
+json.dump(rows, open(sys.argv[1], "w", encoding="utf-8"), indent=0)
 for r in rows[:60]:
     print(r)

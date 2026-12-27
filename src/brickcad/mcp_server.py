@@ -4,8 +4,10 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import sys
 import threading
+import uuid
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +17,7 @@ except ImportError:                                   # mcp 1.x
     from mcp.server.fastmcp import FastMCP as _Server
 
 from .catalog import Catalog
+from .filenames import writable_name
 from .session import Session, preview_seats, render
 
 # (warnings on stderr have their own start: a Technic builder filtering out brickcad's progress lines,
@@ -600,12 +603,37 @@ def _out_dir() -> Path:
     return d
 
 
+def _out_file(name: str) -> Path:
+    """A file of that name in the output folder."""
+    return _out_dir() / writable_name(name)
+
+
+_CAN_WRITE: set = set()
+
+
+def _can_write(d: Path) -> bool:
+    """Whether files can be made in a folder. Windows' os.access() does not say (it says yes of System32): there it
+    is tried. A yes is remembered; a no is asked again the next time, for it may have been something passing."""
+    if os.name != "nt":
+        return os.access(d, os.W_OK)
+    if d not in _CAN_WRITE:
+        # (a name of its own each time: a tool call and the studio's page may ask at once. Windows deletes the file
+        # when it is closed, also when the process is killed)
+        f = d / f".brickcad-{uuid.uuid4().hex}.tmp"
+        try:
+            os.close(os.open(f, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_TEMPORARY))
+        except OSError:
+            return False
+        _CAN_WRITE.add(d)
+    return True
+
+
 def _here() -> Path:
     """The folder the agent works in: where its client started this server (Claude Code: the project's folder) -
     where a model saved by name goes. (A client that starts it at / or in a folder it cannot write: the output
     folder, or the home folder.)"""
     d = Path.cwd()
-    if d != Path(d.anchor) and os.access(d, os.W_OK):
+    if d != Path(d.anchor) and _can_write(d):
         return d
     try:
         return _out_dir().resolve()
@@ -1052,7 +1080,7 @@ def save_model(path: str) -> str:
     """Write the model (with submodels and steps) as an MPD file; reports where (`saved`, and the same under
     `path`: the full path) and its health (as check() sees it). A name or a relative path is in the folder you work in - your project's."""
     s = _sess()
-    p = Path(path).expanduser()
+    p = Path(writable_name(path)).expanduser()
     if not p.is_absolute():
         p = _here() / p
     where = str(Path(s.save(p)).resolve())
@@ -1915,7 +1943,7 @@ def part_info(part: str, picture: bool = False, color: str = "") -> str:
                     for la_, lo_ in ((25.0, 35.0), (25.0, 215.0))]
             sheet_ = Image.new("RGB", (840, 360), (255, 255, 255))
             sheet_.paste(ims_[0], (0, 0)); sheet_.paste(ims_[1], (420, 0))
-            p_ = _out_dir() / f"part_{str(part).replace('/', '_').replace('.', '_')}.png"
+            p_ = _out_file(f"part_{re.sub(r'[/.\\]', '_', str(part))}.png")
             sheet_.save(p_)
             base["picture"] = str(p_)
             base["picture_shows"] = "the part from the front right and from the back left, both a little from above"
@@ -4379,8 +4407,8 @@ def seats(part: str, color: str = "16", onto: list[str] | None = None, using: li
         if getattr(s, "seats_info", {}).get(k):
             out[k] = s.seats_info[k]
     if preview and ss:
-        p = _out_dir() / (f"{name}.png" if name and not name.endswith(".png") else
-                          name or f"seats_{part.replace('/', '_')}.png")
+        p = _out_file(f"{name}.png" if name and not name.endswith(".png") else
+                      name or f"seats_{re.sub(r'[/\\]', '_', part)}.png")
         out["picture"] = preview_seats(s, part, ss, p, color=color, model=model or None, lat=lat, lon=lon)
     return _j(out)
 
@@ -5748,7 +5776,7 @@ def animate_turn(id: str, about: str, angle: float, frames: int = 24, toward: li
     joint with `about` through `angle` degrees; it stops at the first collision. The model is not changed."""
     from .session import animate_turn as _anim
     s = _sess()
-    p = _out_dir() / f"turn_{id}_{about}.gif"
+    p = _out_file(f"turn_{id}_{about}.gif")
     try:
         return _j(_anim(s, id, about, angle, p, frames, model or None, toward=toward))
     except ValueError as e:
@@ -6012,7 +6040,7 @@ def _sticker_view(n) -> tuple[float, float]:
 def _sticker_picture(s, ids, n, model, name) -> str:
     """Two views side by side: the part with its stickers alone, straight at the face; the same in the model."""
     from PIL import Image, ImageDraw
-    p = _out_dir() / name
+    p = _out_file(name)
     lat, lon = _sticker_view(n)
     tmp = [p.with_name(p.stem + f"__{k}.png") for k in range(2)]
     render(s, tmp[0], model=model or None, highlight=ids, others="normal", only=ids, frame=ids, lat=lat, lon=lon,
@@ -6193,7 +6221,7 @@ def sticker_sheet(model: str = "", name: str = "stickers", dpi: int = 300) -> st
     number, part, size (mm), count, the parts they go on. LDraw's own stickers of official sets are drawn too."""
     s = _sess()
     from . import stickers as _stk
-    return _j(_stk.sheet(s, _out_dir() / name, model=model or None, dpi=int(dpi)))
+    return _j(_stk.sheet(s, _out_file(name), model=model or None, dpi=int(dpi)))
 
 
 def _held_piece(s, mname: str) -> tuple[set, set] | None:
@@ -7380,9 +7408,10 @@ def render_model(lat: float = 30.0, lon: float = 45.0, zoom: float = 1.0, highli
                                     else "")))
     if others == "hide" and not highlight:
         return _j(dict(error='others="hide" draws only the highlighted parts: pass highlight=[ids]'))
-    fn = (name if name.endswith(".png") else name + ".png") if name else f"render_{len(os.listdir(_out_dir()))}.png"
+    fn = writable_name(name if name.endswith(".png") else name + ".png") if name else f"render_{len(os.listdir(_out_dir()))}.png"
     # a bare name goes into the output folder; a path with a folder in it is taken as given
-    p = Path(fn).expanduser() if (os.sep in fn and Path(fn).expanduser().parent.is_dir()) else _out_dir() / Path(fn).name
+    foldered = os.sep in fn or bool(os.altsep and os.altsep in fn)
+    p = Path(fn).expanduser() if (foldered and Path(fn).expanduser().parent.is_dir()) else _out_dir() / Path(fn).name
     kw = dict(model=model or None, highlight=highlight, zoom=zoom, step=step or None,
               others="normal" if others == "hide" else others, frame=frame,
               only=list(highlight) if others == "hide" else None, ambient=0.6, glass=True, hide=hide or None)
@@ -7845,8 +7874,8 @@ def travel(part: str, about: str = "", slide: bool = False, hold: list[str] | No
     reached in them is no end: `range` has null on that side, `range_means` says that it was not found, and
     the end's `not_found` how far it was followed (`followed_to`) - nothing had stopped it up to there."""
     try:
-        pic = _out_dir() / (f"{name.rsplit('.', 1)[0]}.png" if name else
-                            f"travel_{part.replace('.', '_')}_{len(os.listdir(_out_dir()))}.png") if picture else None
+        pic = _out_file(f"{name.rsplit('.', 1)[0]}.png" if name else
+                        f"travel_{part.replace('.', '_')}_{len(os.listdir(_out_dir()))}.png") if picture else None
         return _j(_sess().travel(part, about=about or None, slide=slide, hold=hold, ground=ground or None,
                                  model=model or None, picture=pic, lat=lat, lon=lon, turns=turns or None,
                                  watch=watch, axis=axis, budget=budget))
@@ -9914,9 +9943,9 @@ def drive(part: str, by: float = 360.0, about: str = "", slide: bool = False, ho
         # (name=: the file's name, for a picture or an animation you want to find again; else numbered)
         stem_ = (name.rsplit(".", 1)[0] if name else "")
         if picture or picture_at:
-            pic = _out_dir() / (f"{stem_}.png" if stem_ else f"drive_{part.replace('.', '_')}_{len(os.listdir(_out_dir()))}.png")
+            pic = _out_file(f"{stem_}.png" if stem_ else f"drive_{part.replace('.', '_')}_{len(os.listdir(_out_dir()))}.png")
         if animation:
-            gif = _out_dir() / (f"{stem_}.gif" if stem_ else f"drive_{part.replace('.', '_')}_{len(os.listdir(_out_dir()))}.gif")
+            gif = _out_file(f"{stem_}.gif" if stem_ else f"drive_{part.replace('.', '_')}_{len(os.listdir(_out_dir()))}.gif")
         return _j(s.drive(part, by, about=about or None, slide=slide, hold=hold, ground=ground or None,
                           model=model or None, stop_at_contact=stop_at_contact, apply=apply, picture=pic,
                           lat=lat, lon=lon, clearance=clearance, animation=gif, push=push,
@@ -10132,11 +10161,11 @@ def bom(export: str = "", compare_to: str = "", model: str = "", offset: int = 0
         pass
     if export == "csv":
         from .export import bom_csv
-        p = _out_dir() / "bom.csv"; p.write_text(bom_csv(s, model or None)); out["file"] = str(p)
+        p = _out_dir() / "bom.csv"; p.write_text(bom_csv(s, model or None), encoding="utf-8", newline=""); out["file"] = str(p)
     elif export == "bricklink":
         from .export import bricklink_xml
         xml, missing = bricklink_xml(s, model or None)
-        p = _out_dir() / "bricklink.xml"; p.write_text(xml); out["file"] = str(p); out["unmapped"] = missing
+        p = _out_dir() / "bricklink.xml"; p.write_text(xml, encoding="utf-8"); out["file"] = str(p); out["unmapped"] = missing
     return _j(out)
 
 

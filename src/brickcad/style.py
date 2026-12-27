@@ -389,7 +389,7 @@ def family_parts() -> dict:
         import json
         from pathlib import Path
         try:
-            _FAMILY_PARTS = json.loads((Path(__file__).resolve().parent / "data" / "family_parts.json").read_text())
+            _FAMILY_PARTS = json.loads((Path(__file__).resolve().parent / "data" / "family_parts.json").read_text(encoding="utf-8"))
         except Exception:
             _FAMILY_PARTS = {}
     return _FAMILY_PARTS

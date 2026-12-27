@@ -42,7 +42,7 @@ def test_the_checker_finds_what_would_mislead(tmp_path):
         "| 3069b, 2431 | Tiles | Light Bluish Grey | pavement |\n"
         "| 99999 | none | Red | a slip |\n"
         "| 71771 | Slope Curved 5 x 8 | Dark_Bluish_Grey, (White) | a road's edge |\n\n"
-        "![a road](pictures/road.png)\n")
+        "![a road](pictures/road.png)\n", encoding="utf-8")
     r = _checker().check(d)
     assert r["parts_checked"] == 5
     assert sorted(p.split(":")[0] for p in r["problems"]) == sorted(

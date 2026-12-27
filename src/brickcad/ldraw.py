@@ -548,7 +548,7 @@ class Colours:
         self.lego_id: dict[int, int] = {}
         rx = re.compile(r"^0\s+!COLOUR\s+(\S+)\s+CODE\s+(\d+)\s+VALUE\s+(#\w+)\s+EDGE\s+(#\w+)(.*)$")
         lego = None
-        for line in ldconfig.read_text(errors="replace").splitlines():
+        for line in ldconfig.read_text(errors="replace", encoding="utf-8").splitlines():
             lm = re.search(r"//\s*LEGOID\s+(\d+)", line)
             if lm:
                 lego = int(lm.group(1))

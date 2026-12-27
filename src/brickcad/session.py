@@ -21,6 +21,7 @@ import numpy as np
 
 from .analysis import Analyzer
 from .document import Document, Instance
+from .filenames import writable_name
 from .ldraw import MAIN, Library, norm_name, role
 from .place import Placer, Seat
 
@@ -199,7 +200,7 @@ def _wheel_arch(scope, insts, ka: int, kb: int, name, who: str | None = None) ->
     the arches read "collision" and nothing more (round 32)."""
     if "t" not in _ARCHES:
         try:
-            _ARCHES["t"] = json.loads((Path(__file__).parent / "data" / "wheel_arches.json").read_text()).get("arches", {})
+            _ARCHES["t"] = json.loads((Path(__file__).parent / "data" / "wheel_arches.json").read_text(encoding="utf-8")).get("arches", {})
         except Exception:
             _ARCHES["t"] = {}
     T = _ARCHES["t"]
@@ -593,7 +594,7 @@ class Session:
             if self.path is None:
                 raise ValueError("save needs a path (the opened file is not overwritten implicitly)")
             path = self.path
-        path = Path(path)
+        path = Path(writable_name(path))
         path.write_text(self.to_text(), encoding="utf-8")
         self.path = path
         return str(path)
@@ -6038,7 +6039,7 @@ class Session:
             pairs = {}
             for key, path in self.lib.shadow_index.items():
                 try:
-                    txt = path.read_text(errors="replace")
+                    txt = path.read_text(errors="replace", encoding="utf-8")
                 except OSError:
                     continue
                 m_ = _re.search(r"MIRROR_INFO[^\n]*counterPart=([^\]\s]+)", txt)
@@ -9756,7 +9757,7 @@ def instructions(session: Session, out_dir, size=(1000, 750), lat=30.0, lon=45.0
                             (f" “{' '.join(str(kd['text']).split())}”" if kd.get("text") else f" ({kd['part']})") +
                             (f" on {', '.join(kd['on'])}" if kd.get("on") else "") + "</li>" for kd in p_["kinds"]) +
                     f"</ul><img src='{p_['file']}'>")
-    (out / "index.html").write_text("\n".join(html))
+    (out / "index.html").write_text("\n".join(html), encoding="utf-8")
     res = dict(steps=len(pages), html=str(out / "index.html"))
     if sheet_ and sticker_pages:
         res["stickers"] = dict(n=len(sticker_pages[0]["kinds"]), copies=sheet_.get("copies"), sheet=sheet_.get("pdf"),
@@ -9769,7 +9770,8 @@ def instructions(session: Session, out_dir, size=(1000, 750), lat=30.0, lon=45.0
             [dict(page=k_ + 1, model=Path(p_["model"]).stem, step=p_["step"],
                   parts=[dict(count=n_, part=part_, colour=names_.get((part_, color_), ("", str(color_)))[1] or str(color_),
                               **({"asked_for_as": sorted(was_[part_])} if was_.get(part_) else {}))
-                         for n_, part_, color_ in p_.get("new", [])]) for k_, p_ in enumerate(pages)], indent=1))
+                         for n_, part_, color_ in p_.get("new", [])]) for k_, p_ in enumerate(pages)], indent=1),
+                             encoding="utf-8")
         res["steps_json"] = str(out / "steps.json")
     except Exception:
         pass
@@ -9924,7 +9926,7 @@ def _hidden_from(session, scope, insts, owners, cor, keep, new_k, cam, by=None, 
     from most sides). The parts are said in the order of new_k, whatever order they were looked at in. (A
     town square's booklet tried twenty cameras on a page with a part inside a wall, each looking at every part
     the page adds: three quarters of its 47 s - round 33.)"""
-    import coal
+    from .coalfcl import coal
     from .collide import Collider, _xform
     la, lo_ = math.radians(float(cam[0])), math.radians(float(cam[1]))
     d = np.array([math.cos(la) * math.sin(lo_), -math.sin(la), -math.cos(la) * math.cos(lo_)])

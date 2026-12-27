@@ -30,7 +30,7 @@ def _pages(pdf: Path) -> list[list[dict]]:
         if r.returncode != 0 or not out.exists():
             # some poppler builds abort on some books (std::out_of_range in -bbox): read pdftohtml's XML instead
             return _pages_xml(pdf, Path(tmp))
-        text = out.read_text(errors="replace")
+        text = out.read_text(errors="replace", encoding="utf-8")
     pages = []
     for chunk in text.split("<page ")[1:]:
         words = []

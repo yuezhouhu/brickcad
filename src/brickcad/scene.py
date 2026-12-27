@@ -3150,7 +3150,7 @@ def _kit_table():
     import json as _json
     from pathlib import Path as _P
     try:
-        return _json.loads((_P(__file__).parent / "data" / "wheel_arches.json").read_text())
+        return _json.loads((_P(__file__).parent / "data" / "wheel_arches.json").read_text(encoding="utf-8"))
     except Exception:
         return {}
 

@@ -17,7 +17,7 @@ X_TO_Y = "0 -1 0 1 0 0 0 0 1"
 
 def _open(tmp_path, lib, analyzer, rows, name="m.ldr"):
     p = tmp_path / name
-    p.write_text("\n".join(rows) + "\n")
+    p.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return Session.open(p, lib=lib, analyzer=analyzer)
 
 
@@ -112,7 +112,7 @@ def test_a_bar_in_an_axle_hole_is_a_tight_fit_not_a_shaft(tmp_path, lib, analyze
 def test_review_says_what_slides_out(tmp_path):
     from brickcad import mcp_server as m
     p = tmp_path / "drop.ldr"
-    p.write_text("\n".join(_raised_plate() + [f"1 0 0 -100 0 {X_TO_Y} 4519.dat"]) + "\n")
+    p.write_text("\n".join(_raised_plate() + [f"1 0 0 -100 0 {X_TO_Y} 4519.dat"]) + "\n", encoding="utf-8")
     m.open_model(str(p))
     r = json.loads(m.review())
     assert r["facts"]["sturdiness"]["slides"].startswith("1 shaft(s)")
@@ -126,7 +126,7 @@ def test_review_says_what_slides_out(tmp_path):
 def test_review_looks_at_what_a_small_tilt_rolls_away(tmp_path):
     from brickcad import mcp_server as m
     p = tmp_path / "bike.ldr"
-    p.write_text(f"1 7 0 0 0 {I} 3958.dat\n1 4 0 -56 0 {I} 4719c01.dat\n")
+    p.write_text(f"1 7 0 0 0 {I} 3958.dat\n1 4 0 -56 0 {I} 4719c01.dat\n", encoding="utf-8")
     m.open_model(str(p))
     r = json.loads(m.review())
     assert "1 roll away" in r["facts"]["sturdiness"]["slides"]

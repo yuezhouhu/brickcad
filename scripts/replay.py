@@ -145,7 +145,7 @@ def main():
     print(f"seats scoring >= the official one: median {np.median(tq)}, 1 (unique best) in {np.mean(tq==1):.2f}")
     tt = np.array(times)
     print(f"time per query: median {np.median(tt):.2f}s p90 {np.percentile(tt,90):.2f}s max {tt.max():.2f}s")
-    json.dump(fails, open("corpus/replay_fails.json", "w"), indent=0)
+    json.dump(fails, open("corpus/replay_fails.json", "w", encoding="utf-8"), indent=0)
     for f_ in fails[:25]:
         print("  miss", f_)
 

@@ -85,7 +85,7 @@ if __name__ == "__main__":
     out = {p: sorted(rows, key=lambda r: (-r[3], -r[2]))[:14] for p, rows in sorted(table.items())}
     dst = ROOT / "src" / "brickcad" / "data" / "goes_with.json"
     dst.write_text(json.dumps(dict(source="LDraw OMR official models (joints found by brickcad)", models=len(files),
-                                   parts=out), separators=(",", ":")))
+                                   parts=out), separators=(",", ":")), encoding="utf-8")
     print(len(files), "models,", len(pairs), "kinds of pair,", len(out), "parts with partners ->", dst, f"{dst.stat().st_size // 1024} KB")
     for p in ("60596", "60593", "60594", "56145", "3482", "2412b", "4599b", "4600", "6157"):
         print("  ", p, out.get(p, [])[:5])

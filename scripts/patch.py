@@ -8,7 +8,7 @@ from pathlib import Path
 
 def patch(path, pairs, count=1):
     p = Path(path)
-    s = p.read_text()
+    s = p.read_text(encoding="utf-8")
     for old, new in pairs:
         n = s.count(old)
         if n == 0:
@@ -16,4 +16,4 @@ def patch(path, pairs, count=1):
         if count == 1 and n > 1:
             raise SystemExit(f"patch: target occurs {n} times in {path}:\n{old[:200]}")
         s = s.replace(old, new, 1 if count == 1 else -1)
-    p.write_text(s)
+    p.write_text(s, encoding="utf-8")

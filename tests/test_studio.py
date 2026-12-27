@@ -92,7 +92,7 @@ def test_a_big_submodel_is_built_in_its_own_steps(studio, tmp_path):
             lines.append(f"1 4 {k * 80} {-24 * step} 0 1 0 0 0 1 0 0 0 1 3001.dat")
         lines.append("0 STEP")
     p = tmp_path / "boxed.mpd"
-    p.write_text("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     m.open_model(str(p))
     plan = st.build()
     assert plan["opened"] == ["p1"] and len(plan["steps"]) == 3
@@ -248,7 +248,7 @@ def test_editing_by_hand_on_the_page(studio, tmp_path):
     assert r["need_path"] and r["suggest"].endswith("by_hand.mpd")
     out = tmp_path / "kept"
     assert _edit(c, "save", path=str(out))["saved"].endswith("kept.mpd")
-    assert "3001.dat" in (tmp_path / "kept.mpd").read_text()
+    assert "3001.dat" in (tmp_path / "kept.mpd").read_text(encoding="utf-8")
     # (the agent: what the person did)
     ch = json.loads(m.changes(0))
     assert {x["id"] for x in ch["added"]} == {a, b}
@@ -367,19 +367,19 @@ def test_models_are_saved_in_the_folder_the_agent_works_in(studio, tmp_path, mon
     m.add_part("3001", color="Red")
     saved = json.loads(m.save_model("boat.mpd"))["saved"]
     assert saved == str((proj / "boat.mpd").resolve()) and (proj / "boat.mpd").exists()
-    (proj / "stages" / "hull.ldr").write_text("0 hull\n")
+    (proj / "stages" / "hull.ldr").write_text("0 hull\n", encoding="utf-8")
     c = TestClient(st.app())
     assert c.get("/api/session").json()["folder"] == str(proj)
     here = c.get("/api/examples").json()["here"]
     assert {x["name"] for x in here} == {"boat.mpd", str(Path("stages") / "hull.ldr")}
     m.new_model("ship")
-    (proj / "ship.mpd").write_text("0 another model\n")
+    (proj / "ship.mpd").write_text("0 another model\n", encoding="utf-8")
     r = _edit(c, "save")
     assert r["need_path"] and r["suggest"] == str((proj / "ship-2.mpd").resolve())
     r = _edit(c, "save", path="ship.mpd")                 # (the other file: not replaced unasked)
-    assert r["exists"] and (proj / "ship.mpd").read_text() == "0 another model\n"
+    assert r["exists"] and (proj / "ship.mpd").read_text(encoding="utf-8") == "0 another model\n"
     r = _edit(c, "save", path="ship.mpd", replace=True)
-    assert r["saved"] == str((proj / "ship.mpd").resolve()) and "ship.ldr" in (proj / "ship.mpd").read_text()
+    assert r["saved"] == str((proj / "ship.mpd").resolve()) and "ship.ldr" in (proj / "ship.mpd").read_text(encoding="utf-8")
     assert _edit(c, "save")["saved"] == r["saved"]        # (then saved there again without asking)
 
 
@@ -399,7 +399,7 @@ for k in range(3):
 print("drawn", flush=True)
 """
     r = subprocess.run([sys.executable, "-c", code, str(FIX / "robot_hatch.mpd"), str(tmp_path)],
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True, timeout=300, encoding="utf-8")
     assert r.returncode == 0 and "drawn" in r.stdout, (r.returncode, r.stderr[-800:])
     assert all((tmp_path / f"p{k}.png").exists() for k in range(3))
 
@@ -520,7 +520,7 @@ def test_a_huge_scene_is_planned_a_block_at_a_time(studio, tmp_path, monkeypatch
     lines += [f"1 4 {k * 80 - 200} {-24 * (c + 1)} {c % 2 * 20} 1 0 0 0 1 0 0 0 1 3001.dat"
               for c in range(4) for k in range(6)]
     p = tmp_path / "town.mpd"
-    p.write_text("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     m.open_model(str(p))
     n = st.scene()["n_parts"]
     assert n == 2 * 24 + 24 + 10 + 1
@@ -680,11 +680,11 @@ def test_while_the_view_moves_the_parts_near_it_keep_their_own_shapes(tmp_path):
         d = tmp_path / "node_modules" / name
         d.mkdir(parents=True)
         shutil.copy(web / "vendor" / f, d / f)
-        (d / "package.json").write_text(json.dumps({"name": name, "type": "module", "exports": f"./{f}"}))
+        (d / "package.json").write_text(json.dumps({"name": name, "type": "module", "exports": f"./{f}"}), encoding="utf-8")
     shutil.copy(web / "js" / "batches.js", tmp_path / "batches.js")
-    (tmp_path / "package.json").write_text(json.dumps({"type": "module"}))
-    (tmp_path / "near_and_far.mjs").write_text(NEAR_AND_FAR_JS)
-    r = subprocess.run([node, "near_and_far.mjs"], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    (tmp_path / "package.json").write_text(json.dumps({"type": "module"}), encoding="utf-8")
+    (tmp_path / "near_and_far.mjs").write_text(NEAR_AND_FAR_JS, encoding="utf-8")
+    r = subprocess.run([node, "near_and_far.mjs"], cwd=tmp_path, capture_output=True, text=True, timeout=120, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     out = json.loads(r.stdout.strip().splitlines()[-1])
     # a box: twelve triangles, every corner where it was, no error
@@ -709,3 +709,31 @@ def test_while_the_view_moves_the_parts_near_it_keep_their_own_shapes(tmp_path):
     assert out["hidden"] == {"cls1": 1, "zero_in_far": True, "near_count": 0}
     # no camera: every part coarse
     assert out["no_view"] == {"classes": [1], "near_count": 0}
+
+
+def test_two_servers_never_share_a_port():
+    """On Windows SO_REUSEADDR let a second server listen on a port in use."""
+    from brickcad.studio.server import listen
+    a, pa = listen("127.0.0.1", 0)
+    try:
+        b, pb = listen("127.0.0.1", pa)
+        b.close()
+        assert pb != pa
+    finally:
+        a.close()
+
+
+def test_the_page_serves_only_its_own_files(studio):
+    """No separator, drive or share gets a request out of the page's folder; scripts go out as scripts (the
+    Windows registry may call them plain text)."""
+    from starlette.testclient import TestClient
+    from brickcad.studio.server import _static_file
+    c = TestClient(studio[1].app())
+    page = c.get("/").text
+    src = next(s for s in page.split('"') if s.endswith("main.js"))
+    got = c.get("/" + src.lstrip("./"))
+    assert got.status_code == 200 and got.headers["content-type"].startswith("text/javascript")
+    assert _static_file("js/main.js")
+    for bad in ("../../cli.py", "..\\..\\cli.py", "js/..\\..\\..\\cli.py", "C:/Windows/win.ini", "js/C:/Windows/win.ini",
+                "\\\\localhost\\c$\\Windows\\win.ini", "//localhost/c$/Windows/win.ini", "/etc/passwd"):
+        assert _static_file(bad) is None, bad

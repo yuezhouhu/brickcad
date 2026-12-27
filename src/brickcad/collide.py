@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import coal
 import numpy as np
+
+from .coalfcl import coal, points
 
 DELTA = 0.1
 DEPTHS = (0.25, 0.45, 1.0, 2.0, 4.0)   # re-test shrinks; colliding at d means interference > 2d
@@ -303,7 +304,7 @@ class Collider:
         coal.collide(oa, ob, req, res)
         if not res.isCollision():
             return None
-        pts = [np.array(c.pos) for c in res.getContacts()]
+        pts = points(res)
         if not pts:
             pts = [(ia.m[:3, 3] + ib.m[:3, 3]) / 2]
         return pts
@@ -325,7 +326,7 @@ class Collider:
         coal.collide(oa, ob, req, res)
         if not res.isCollision():
             return None
-        pts = [np.array(c.pos) for c in res.getContacts()]
+        pts = points(res)
         return np.array(pts) if pts else np.zeros((1, 3))
 
     def distance(self, ia, ib, key_a, key_b, delta=DELTA) -> float:

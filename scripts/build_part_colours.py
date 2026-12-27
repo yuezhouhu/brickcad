@@ -30,5 +30,5 @@ if __name__ == "__main__":
                     tab[p][str(c)] += 1
     out = {p: dict(v) for p, v in sorted(tab.items())}
     f = pathlib.Path("src/brickcad/data/part_colours_omr.json")
-    f.write_text(json.dumps(out, separators=(",", ":")))
+    f.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     print(len(files), "models,", len(out), "parts,", sum(len(v) for v in out.values()), "part/colour pairs,", f.stat().st_size // 1024, "KB")

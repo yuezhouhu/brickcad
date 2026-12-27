@@ -36,7 +36,7 @@ Clone github.com/yuezhouhu/brickcad and set it up for this project.
 Then design me a windmill with a hand crank.
 ```
 
-Or set it up yourself. You need Python 3.12 or later, git, curl and unzip, on macOS or Linux. On Linux,
+Or set it up yourself. You need Python 3.12 or later and git, and on macOS and Linux curl and unzip. On Linux,
 add OpenGL for the pictures, and a C++ compiler if the machine is ARM: `apt install libegl1 libgl1 libgl1-mesa-dri g++`.
 
 ```sh
@@ -46,6 +46,17 @@ scripts/bootstrap.sh                                   # part libraries, about 7
 uv venv --python 3.13 .venv
 uv pip install --python .venv/bin/python -e .
 .venv/bin/brickcad setup --target ~/my-models --apply  # for Codex add --client codex
+```
+
+On Windows, in PowerShell:
+
+```powershell
+git clone https://github.com/yuezhouhu/brickcad
+cd brickcad
+py -3.13 scripts\bootstrap.py                           # part libraries, about 780 MB
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\brickcad setup --target $HOME\my-models --apply  # for Codex add --client codex
 ```
 
 Then start your agent in `~/my-models` and ask for something. `setup` registers the MCP server there and links nine
@@ -169,7 +180,7 @@ moved further away in one, Botanicals. [The full comparison](docs/reference/meas
 <img src="docs/assets/img/studio.webp" alt="brickcad studio: a ramen shop on a wooden desk, with its building steps, parts list and tools." width="100%">
 
 ```sh
-.venv/bin/brickcad studio model.mpd
+.venv/bin/brickcad studio model.mpd        # Windows: .venv\Scripts\brickcad studio model.mpd
 ```
 
 The studio opens a model in your browser. You can move a part, turn it, recolour it or take it out, play the building back,
@@ -195,7 +206,8 @@ Repository and count how often it agrees with LEGO's designers.
   need a firmer joint once it is on your table.
 - **Whole sections are harder than single parts.** On twelve sets we never tuned on, brickcad offered the official place for
   98.8% of single parts, but for only 6 of 13 whole submodels.
-- **No Windows yet.** We have tested it on macOS with Apple silicon and on Ubuntu 24.04.
+- **Windows is new.** It passes the test suite on Windows 11 (x64). There the collisions are worked out by another
+  library than on macOS and Linux; the two said the same of all 130 models we compared them on.
 
 ## Development
 
@@ -203,6 +215,8 @@ Repository and count how often it agrees with LEGO's designers.
 uv pip install --python .venv/bin/python -e '.[dev]'
 .venv/bin/python -m pytest tests
 ```
+
+On Windows: `.venv\Scripts\python -m pip install -e '.[dev]'`, then `.venv\Scripts\python -m pytest tests`.
 
 The website is plain HTML in [`docs/`](docs/index.html), with no build step. `python scripts/site_models.py` writes its 3D
 models from the model files.

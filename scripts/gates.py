@@ -40,7 +40,7 @@ from brickcad.session import Session  # noqa: E402
 QUICK = ["42004-1", "42021-1", "42034-1", "42102-1", "42116-1", "21303-1", "21307-1", "10124-1",
          "10036-1", "10013-1", "21034-1", "8865-1", "6020-1", "42043-1_Flatbed-Trailer", "10197-1"]
 REPLAY_QUICK = ["42004-1", "21307-1", "10124-1", "42021-1"]
-OFFICIAL_20 = json.loads((ROOT / "scripts" / "official_20.json").read_text())
+OFFICIAL_20 = json.loads((ROOT / "scripts" / "official_20.json").read_text(encoding="utf-8"))
 
 
 def heldout(n=12, seed=2026):
@@ -489,9 +489,9 @@ def main():
         tier = tier + ("-onto1" if ONTO1 else "") + ("-ontofirst" if "--onto-first" in sys.argv else "")
     prev = sorted(out.glob(f"{tier}-2*.json"))          # dated boards of this tier only
     path = out / f"{tier}-{time.strftime('%Y%m%d-%H%M%S')}.json"
-    path.write_text(json.dumps(board, indent=1, default=str))
+    path.write_text(json.dumps(board, indent=1, default=str), encoding="utf-8")
     cur = flatten(board)
-    old = flatten(json.loads(prev[-1].read_text())) if prev else {}
+    old = flatten(json.loads(prev[-1].read_text(encoding="utf-8"))) if prev else {}
     print(f"scoreboard: {path}")
     for k, v in cur.items():
         o = old.get(k)

@@ -686,11 +686,11 @@ _FONTS = {
               ("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 0, None),
               ("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", None, 0),
               ("/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf", 0, None),
-              ("C:/Windows/Fonts/timesbd.ttf", 0, None)],
+              ("C:/Windows/Fonts/timesbd.ttf", 0, None), ("C:/Windows/Fonts/times.ttf", None, 0)],
     "mono": [("/System/Library/Fonts/Menlo.ttc", 1, 0), ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 0, None),
              ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", None, 0),
              ("/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf", 0, None),
-             ("C:/Windows/Fonts/consolab.ttf", 0, None)],
+             ("C:/Windows/Fonts/consolab.ttf", 0, None), ("C:/Windows/Fonts/consola.ttf", None, 0)],
     "cjk": [("/System/Library/Fonts/Hiragino Sans GB.ttc", 2, 0), ("/System/Library/Fonts/STHeiti Medium.ttc", 1, None),
             ("/System/Library/Fonts/STHeiti Light.ttc", None, 1), ("/System/Library/Fonts/PingFang.ttc", 6, 0),
             ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 0, None),
@@ -700,7 +700,8 @@ _FONTS = {
             ("/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc", 0, None),
             ("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", 0, 0), ("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", 0, 0),
             ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", 0, 0), ("/Library/Fonts/Arial Unicode.ttf", 0, 0),
-            ("C:/Windows/Fonts/msyhbd.ttc", 0, None), ("C:/Windows/Fonts/msyh.ttc", None, 0), ("C:/Windows/Fonts/simhei.ttf", 0, 0)],
+            ("C:/Windows/Fonts/msyhbd.ttc", 0, None), ("C:/Windows/Fonts/msyh.ttc", None, 0), ("C:/Windows/Fonts/simhei.ttf", 0, 0),
+            ("C:/Windows/Fonts/malgunbd.ttf", 0, None), ("C:/Windows/Fonts/malgun.ttf", None, 0)],
     # signs and symbols (a star, an arrow, a heart): fonts that have them, for text the others have no glyphs for
     "symbols": [("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", 0, 0), ("/Library/Fonts/Arial Unicode.ttf", 0, 0),
                 ("/System/Library/Fonts/Apple Symbols.ttf", 0, 0),
@@ -724,7 +725,8 @@ def _fc_list(lang: str) -> list[str]:
         return _fc_cache[lang]
     out = []
     try:
-        r = subprocess.run(["fc-list", f":lang={lang}", "file"], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["fc-list", f":lang={lang}", "file"], capture_output=True, text=True, timeout=5,
+            encoding="utf-8")
         out = sorted({ln.split(":")[0].strip() for ln in r.stdout.splitlines() if ln.strip()})
     except Exception:
         pass
@@ -740,7 +742,8 @@ def _fc_chars(chars) -> list[str]:
     out = []
     try:
         cs = " ".join(f"{ord(c):x}" for c in sorted(set(chars)))
-        r = subprocess.run(["fc-list", f":charset={cs}", "file"], capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["fc-list", f":charset={cs}", "file"], capture_output=True, text=True, timeout=5,
+            encoding="utf-8")
         out = sorted({ln.split(":")[0].strip() for ln in r.stdout.splitlines()
                       if ln.strip().lower().endswith((".ttf", ".otf", ".ttc:"))
                       or ln.split(":")[0].strip().lower().endswith((".ttf", ".otf", ".ttc"))})[:8]
@@ -777,6 +780,20 @@ _font_cache: dict = {}
 
 
 MIN_PX = 8                      # the smallest letters drawn, in pixels (a sticker is drawn at 8 pixels a LDU at least)
+
+
+def _font_file(path: str) -> str:
+    """Where a font of the lists above is on this machine: Windows may be on another drive, and fonts a person
+    installs without administrator rights are in a folder of their own."""
+    head = "C:/Windows/Fonts/"
+    if os.name != "nt" or not path.startswith(head):
+        return path
+    name = path[len(head):]
+    for d in (os.path.join(os.environ.get("WINDIR") or "C:/Windows", "Fonts"),
+              os.path.join(os.environ.get("LOCALAPPDATA") or "", "Microsoft", "Windows", "Fonts")):
+        if os.path.exists(os.path.join(d, name)):
+            return os.path.join(d, name)
+    return path
 
 
 def _font_at(text: str, kind: str, bold: bool, px: int):
@@ -820,6 +837,7 @@ def font_for(text: str, kind: str = "sans", bold: bool = True, size: int = 64):
             cands += [(q, 0, 0) for q in _fc_chars(best[2]) if (q, 0) not in tried]
             continue
         path, ib, ir = cands[i_]
+        path = _font_file(path)
         i_ += 1
         idx = ib if bold else ir
         if idx is None:
@@ -1335,7 +1353,7 @@ def search_library(lib, query: str = "", size=None, limit: int = 12) -> list[dic
 # ---------------------------------------------------------------- in a model: what a sticker is on, what is on it
 
 def _box_obj(w, t, h, M):
-    import coal
+    from .coalfcl import coal
     from .collide import _xform
     return coal.CollisionObject(coal.Box(float(w), float(t), float(h)), _xform(M))
 

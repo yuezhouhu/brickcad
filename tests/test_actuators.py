@@ -214,7 +214,7 @@ def test_a_piston_set_by_eye_is_still_its_actuators(tmp_path):
         p.write_text("0 An actuator in its pieces\n"
                      "1 25 0 0 0 0 1 0 -1 0 0 0 0 1 47157.dat\n"
                      "1 16 0 0 0 1 0 0 0 1 0 0 0 1 62271c01.dat\n"
-                     f"1 72 {at[0]:.3f} {at[1]:.3f} {at[2]:.3f} 1 0 0 0 {c:.3f} {-s:.3f} 0 {s:.3f} {c:.3f} 62274c01.dat\n")
+                     f"1 72 {at[0]:.3f} {at[1]:.3f} {at[2]:.3f} 1 0 0 0 {c:.3f} {-s:.3f} 0 {s:.3f} {c:.3f} 62274c01.dat\n", encoding="utf-8")
         return motion.build(Session.open(str(p)), None, None)[0]
     for deg, about in ((0.0, "end"), (1.2, "end"), (2.0, "head")):
         (sc,) = model(deg, about).screws

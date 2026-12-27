@@ -336,8 +336,11 @@ def mesh_bytes(scope, key: str, quality: str = "photo", cache_dir: Path | None =
             # (a name of its own for each writer: the cache is shared by every brickcad on the computer - several
             # agents' studios - and by the threads of each)
             tmp = path.with_name(f"{path.stem}.{os.getpid()}.{threading.get_ident()}.tmp")
-            tmp.write_bytes(out)
-            tmp.replace(path)
+            try:
+                tmp.write_bytes(out)
+                tmp.replace(path)
+            finally:
+                tmp.unlink(missing_ok=True)       # (still there: on Windows a file being read is not replaced)
         except OSError:
             pass
     return out

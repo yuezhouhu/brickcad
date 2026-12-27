@@ -78,7 +78,7 @@ if __name__ == "__main__":
         out.update(r)
     dst = ROOT / "src" / "brickcad" / "data" / "part_features.json"
     dst.write_text(json.dumps(dict(source="LDraw library, LDCad shadow library, brickcad overlay", parts=dict(sorted(out.items()))),
-                              separators=(",", ":")))
+                              separators=(",", ":")), encoding="utf-8")
     gears_ = {p: r for p, r in out.items() if "g" in r}
     print(len(names), "parts looked at,", len(out), "with connectors or teeth,", len(gears_), "toothed,",
           sum(1 for r in gears_.values() if r.get("free")), "gears free on an axle ->", dst, f"{dst.stat().st_size // 1024} KB")

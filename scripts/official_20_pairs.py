@@ -4,7 +4,7 @@ from brickcad.ldraw import Library
 from brickcad.document import Document
 from brickcad.analysis import Analyzer
 lib=Library(); an=Analyzer(lib)
-ev=json.load(open('scripts/official_20.json')) if len(sys.argv) < 2 or sys.argv[1]=='x' else sys.argv[1].split(",")
+ev=json.load(open('scripts/official_20.json', encoding="utf-8")) if len(sys.argv) < 2 or sys.argv[1]=='x' else sys.argv[1].split(",")
 pt=collections.Counter(); ex={}; tot=collections.Counter()
 for n in ev:
     d=Document.load(lib,'corpus/omr/'+n); inst=d.instances(); r=an.check(inst,d.scope)

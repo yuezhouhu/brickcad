@@ -76,7 +76,7 @@ def test_a_sticker_is_drawn_put_on_and_kept_in_the_file(sess, tmp_path):
     assert name.startswith("sticker-bakery-") and sess.stuck() == {sid: b}
     p = tmp_path / "shop.mpd"
     sess.save(p)
-    txt = p.read_text()
+    txt = p.read_text(encoding="utf-8")
     png = name.removesuffix(".dat") + ".png"
     assert f"0 !BRICKCAD STUCK {sid} {b}" in txt and "0 !TEXMAP START PLANAR" in txt and f"0 !DATA {png}" in txt
     assert "0 !BRICKCAD STICKER " in txt and '"text":"BAKERY"' in txt
@@ -127,7 +127,7 @@ def test_carriers_of_stickers_in_a_file_from_elsewhere(sess, tmp_path):
     s2 = sess.stick(t, face="top", text="12", background="Black", ink="White")["sticker"]
     p = tmp_path / "plain.mpd"
     sess.save(p)
-    p.write_text("\n".join(x for x in p.read_text().splitlines() if not x.startswith("0 !BRICKCAD STUCK")) + "\n")
+    p.write_text("\n".join(x for x in p.read_text(encoding="utf-8").splitlines() if not x.startswith("0 !BRICKCAD STUCK")) + "\n", encoding="utf-8")
     s = Session.open(p, lib=sess.lib, analyzer=sess.an)
     assert all(getattr(m_, "carriers_todo", False) for m_ in s.models.values())
     assert s.stuck() == {s1: b, s2: t}
@@ -174,7 +174,7 @@ def test_stickers_of_ldraw_drawn_off_their_origin(sess, tmp_path):
     sid = sess.stick(a, face="top", part="6177949d")["sticker"]
     p = tmp_path / "off.mpd"
     sess.save(p)
-    p.write_text("\n".join(x for x in p.read_text().splitlines() if not x.startswith("0 !BRICKCAD STUCK")) + "\n")
+    p.write_text("\n".join(x for x in p.read_text(encoding="utf-8").splitlines() if not x.startswith("0 !BRICKCAD STUCK")) + "\n", encoding="utf-8")
     assert Session.open(p, lib=sess.lib, analyzer=sess.an).stuck() == {sid: a}
 
     def middle(i):
@@ -312,7 +312,7 @@ def test_instructions_show_the_stickers_and_their_sheet(sess, tmp_path):
     res = instructions(sess, tmp_path / "book", size=(500, 380), pdf=False)
     assert res["stickers"]["n"] == 1 and res["stickers"]["copies"] == 1
     assert Path(res["stickers"]["sheet"]).exists()
-    assert "stickers.pdf" in (tmp_path / "book" / "index.html").read_text()
+    assert "stickers.pdf" in (tmp_path / "book" / "index.html").read_text(encoding="utf-8")
 
 
 def test_the_sticker_tools(mcp, tmp_path):

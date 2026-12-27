@@ -4,7 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import sys
+
+
+def _utf8_stdio():
+    """On Windows a redirected stdout/stderr may be cp936 or cp1252, which cannot print brickcad's titles."""
+    if os.name != "nt":
+        return
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def main(argv=None):
@@ -55,6 +66,7 @@ def main(argv=None):
     if a.cmd == "mcp":
         from .mcp_server import main as m
         return m()
+    _utf8_stdio()
     if a.cmd in ("studio", "view"):
         from .studio.server import serve
         return serve(a.model, a.port, open_browser=not a.no_browser, with_mcp=a.mcp)
@@ -141,11 +153,47 @@ def _codex_config(path, launch, env):
     return tomlkit.dumps(cfg), tomlkit.dumps(preview)
 
 
+def _create_junction(src, dst):
+    import _winapi
+    _winapi.CreateJunction(str(src), str(dst))
+
+
+def _link_skill(dst, src):
+    """Link a skill folder: a symlink, on Windows a junction, or last a copy when neither can be made."""
+    try:
+        dst.symlink_to(src, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            raise
+        try:
+            _create_junction(src, dst)
+        except OSError:
+            shutil.copytree(src, dst)
+            print(f"copied {dst} (this is a copy and must be refreshed when brickcad changes)")
+
+
+def _present(path):
+    """True for an existing folder, symlink or junction; a dangling junction still counts as there."""
+    return path.exists() or path.is_symlink() or path.is_junction()
+
+
+def _script():
+    """The brickcad command of this Python: beside it - but on Windows, outside a virtual environment, in Scripts."""
+    import sysconfig
+    from pathlib import Path
+    beside = Path(sys.executable).parent / ("brickcad.exe" if os.name == "nt" else "brickcad")
+    if os.name == "nt" and not beside.exists():
+        for d in (sysconfig.get_path("scripts"), sysconfig.get_path("scripts", "nt_user")):
+            if d and (Path(d) / beside.name).exists():
+                return Path(d) / beside.name
+    return beside
+
+
 def _setup(target, apply, client="claude"):
     """Register the server in the project and link each skill unless its name is already taken."""
     from pathlib import Path
     root = Path(__file__).resolve().parents[2]
-    exe = Path(sys.executable).parent / "brickcad"
+    exe = _script()
     t = Path(target).resolve()
     launch = {"command": str(exe), "args": ["mcp"]}
     env = {"BRICKCAD_OUT": str(t / "brickcad_out")}
@@ -165,7 +213,7 @@ def _setup(target, apply, client="claude"):
     links = [(skills_dir / d.name, d) for d in skills]
     print(f"{'writing' if apply else 'would write'} {mcp_path}\n{preview}")
     for dst, src in links:
-        print(f"keeping {dst}" if dst.exists() or dst.is_symlink() else f"link {dst} -> {src}")
+        print(f"keeping {dst}" if _present(dst) else f"link {dst} -> {src}")
     if not apply:
         print("Dry run. Add --apply to make these changes.")
         return
@@ -173,8 +221,8 @@ def _setup(target, apply, client="claude"):
     mcp_path.write_text(content, encoding="utf-8")
     skills_dir.mkdir(parents=True, exist_ok=True)
     for dst, src in links:
-        if not (dst.exists() or dst.is_symlink()):
-            dst.symlink_to(src, target_is_directory=True)
+        if not _present(dst):
+            _link_skill(dst, src)
     print("done")
 
 

@@ -60,7 +60,8 @@ def available() -> str | None:
     """None when the four tables are in data/, else what is missing (said to the agent as it is)."""
     miss = [p.name for p in _table_paths().values() if not p.exists()]
     if miss:
-        return ("Rebrickable's tables " + ", ".join(miss) + " are not in data/ - scripts/bootstrap.sh fetches them "
+        return ("Rebrickable's tables " + ", ".join(miss) + " are not in data/ - scripts/bootstrap.sh "
+                "(on Windows scripts/bootstrap.py) fetches them "
                 "(cdn.rebrickable.com, public)")
     return None
 

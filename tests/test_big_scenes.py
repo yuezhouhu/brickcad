@@ -28,7 +28,7 @@ def _town(tmp_path, at_a=(100, 0, 0)):
     lines += [f"1 4 {k * 80 - 200} {-24 * (c + 1)} {c % 2 * 20} 1 0 0 0 1 0 0 0 1 3001.dat"
               for c in range(4) for k in range(6)]
     p = tmp_path / "town.mpd"
-    p.write_text("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return p
 
 

@@ -56,7 +56,7 @@ def version(lib) -> str:
         import sys
         import numpy
         try:
-            import coal
+            from .coalfcl import coal
             cv = getattr(coal, "__version__", "")
         except Exception:
             cv = "-"
@@ -123,9 +123,13 @@ def save(narrow: dict, joint: dict, path: Path, n0: int = -1, j0: int = -1) -> b
         if len(jo) > JOINT_MOST:
             jo = dict(list(jo.items())[-JOINT_MOST:])
         tmp = path.with_name(f"{path.name}.{os.getpid()}.{int(time.time() * 1000)}.tmp")
-        with open(tmp, "wb") as f:
-            pickle.dump(dict(narrow=nw, joint=jo), f, protocol=pickle.HIGHEST_PROTOCOL)
-        os.replace(tmp, path)
+        try:
+            with open(tmp, "wb") as f:
+                pickle.dump(dict(narrow=nw, joint=jo), f, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(tmp, path)
+        except BaseException:                  # (on Windows a file another process is reading cannot be replaced)
+            tmp.unlink(missing_ok=True)
+            raise
         return True
     except Exception:
         return False

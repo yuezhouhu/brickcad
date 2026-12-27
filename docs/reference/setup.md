@@ -29,6 +29,34 @@ Model Repository (`corpus/omr`, fetched by `scripts/fetch_omr.py`, not in the re
 
 CLI: `brickcad check|render|search|info|instructions|studio|mcp|setup` (`view` is `studio`).
 
+## Windows
+
+Python 3.12 or later (64-bit) and git; no curl, unzip, compiler or administrator rights. In PowerShell, from the
+checkout:
+
+```powershell
+py -3.13 scripts\bootstrap.py        # the same as bootstrap.sh, in Python (it takes the same LOCAL_... variables)
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -e '.[dev]'
+.venv\Scripts\python -m pytest tests
+.venv\Scripts\brickcad setup --target $HOME\my-models --apply
+```
+
+Wherever this page says `.venv/bin/brickcad`, it is `.venv\Scripts\brickcad`. What is different there:
+
+- **Collisions.** coal has no ready-made build for Windows on PyPI, so pip installs python-fcl instead, and brickcad
+  works out the contact points as coal does. On 130 models the two gave the same
+  verdicts; an overlap that is exactly as deep as one of the depths tested (0.9 LDU, say) can be called tight by one
+  and a collision by the other.
+- **Skills** are linked as folder junctions where symbolic links need Developer Mode; where neither can be made they
+  are copied, and `setup` says so: delete the copies and run it again after updating brickcad.
+- **Pictures** need OpenGL 3.3 from the graphics card's own driver. A virtual machine or Remote Desktop session
+  without one may only offer OpenGL 1.1; there Mesa's opengl32.dll for Windows is the remedy.
+- **The cache** is in `%USERPROFILE%\.cache\brickcad`. Reading LEGO's instruction PDFs wants poppler's `pdftotext`
+  on the PATH.
+
+Tested on Windows 11 (x64, Python 3.13, an NVIDIA card; 2026-12-26). Windows on ARM is not tested.
+
 ## Connect Codex or Claude Code
 
 From the brickcad checkout, run the command for your client. Replace `/path/to/project` with the folder

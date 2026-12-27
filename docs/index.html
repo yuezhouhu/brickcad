@@ -210,7 +210,7 @@
   <h2>What it can’t do yet</h2>
   <p><b>Strength is an estimate.</b> Friction, worn bricks and big loads are approximated. A model can pass every check and still need a firmer joint once it is on your table.</p>
   <p><b>Whole sections are harder than single parts.</b> On twelve sets we never tuned on, brickcad offered the official place for 98.8% of single parts, but for only 6 of 13 whole submodels.</p>
-  <p><b>No Windows yet.</b> We have tested it on macOS with Apple silicon and on Ubuntu 24.04.</p>
+  <p><b>Windows is new.</b> It passes the test suite on Windows 11. Before that we had tested it on macOS with Apple silicon and on Ubuntu 24.04.</p>
 </section>
 
 <section id="start" data-toc="Getting started">
@@ -218,7 +218,7 @@
     <h2>Getting started</h2>
     <p>brickcad is available today on <a href="https://github.com/yuezhouhu/brickcad">GitHub</a>. The quickest way to set it up is to ask your agent. Paste this to Claude Code or Codex:</p>
     <div class="paste"><code id="prompt">Clone github.com/yuezhouhu/brickcad and set it up for this project. Then design me a windmill with a hand crank.</code><button class="btn" data-copy="#prompt">Copy</button></div>
-    <p>You can also set it up yourself. You need Python 3.12 or later, git, curl and unzip. The part libraries are about 780 MB.</p>
+    <p>You can also set it up yourself. You need Python 3.12 or later, git, curl and unzip. The part libraries are about 780 MB. These commands are for macOS and Linux; <a href="https://github.com/yuezhouhu/brickcad/blob/main/docs/reference/setup.md#windows">on Windows they are a little different</a>.</p>
     <div class="term"><div class="term-top"><div class="tabs" role="tablist" aria-label="Your agent"><button role="tab" aria-selected="true" data-client="claude">Claude Code</button><button role="tab" aria-selected="false" data-client="codex">Codex</button></div><button class="btn" data-copy="#commands">Copy</button></div>
 <pre id="commands"><span class="c"># the code</span>
 git clone https://github.com/yuezhouhu/brickcad

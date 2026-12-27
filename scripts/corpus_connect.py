@@ -44,4 +44,4 @@ print("slowest:", [(r["file"], r["parts"], r["secs"]) for r in slow])
 print("most isolated parts:")
 for k, v in iso.most_common(45):
     print(f"{v:6d} {k:28s} {titles[k][:60]}")
-json.dump(rows, open("corpus/connect_rows.json", "w"), indent=0)
+json.dump(rows, open("corpus/connect_rows.json", "w", encoding="utf-8"), indent=0)

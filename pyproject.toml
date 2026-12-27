@@ -3,10 +3,11 @@ name = "brickcad"
 version = "0.1.0"
 description = "A native LEGO CAD kernel built for agents: LDraw geometry, connections, collisions, placement"
 requires-python = ">=3.12"
-dependencies = ["numpy>=2", "scipy>=1.14", "coal>=3", "moderngl>=5.12", "pillow>=10", "mcp>=1.9", "tomlkit>=0.13"]
+dependencies = ["numpy>=2", "scipy>=1.14", "coal>=3; platform_system != 'Windows'",
+    "python-fcl>=0.7.0.8; platform_system == 'Windows'", "moderngl>=5.12", "pillow>=10", "mcp>=1.9", "tomlkit>=0.13"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "python-fcl>=0.7.0.8"]
 
 [project.scripts]
 brickcad = "brickcad.cli:main"

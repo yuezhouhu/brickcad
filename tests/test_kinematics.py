@@ -1282,7 +1282,7 @@ def test_a_flap_that_meets_its_stop_does_not_sweep_under_the_table(tmp_path, mon
         "1 0 20 60 0 0 1 0 0 0 1 1 0 0 32316.dat",             # the stop, its end a stud under the hinge
         "1 0 10 0 0 1 0 0 0 0 -1 0 1 0 2780.dat",
         "1 0 10 40 0 1 0 0 0 0 -1 0 1 0 2780.dat",
-        "1 0 10 80 0 1 0 0 0 0 -1 0 1 0 2780.dat"]) + "\n")
+        "1 0 10 80 0 1 0 0 0 0 -1 0 1 0 2780.dat"]) + "\n", encoding="utf-8")
     m.open_model(str(path))
     t = json.loads(m.travel("p2"))
     assert -35 <= t["range"][0] <= -20 and 200 <= t["range"][1] <= 215 and "goes_below_by_ldu" not in (t.get("table") or {})
@@ -1444,7 +1444,7 @@ def test_a_winch_winds_a_load_up_on_its_string(tmp_path, monkeypatch):
     assert "hoist: about" in ins["strings_page"][0] and "(p3)" in ins["strings_page"][0]
     out = tmp_path / "winch_string.ldr"
     m.save_model(str(out))
-    assert "0 !BRICKCAD STRING hoist auto +d p3 p6 p8" in out.read_text()
+    assert "0 !BRICKCAD STRING hoist auto +d p3 p6 p8" in out.read_text(encoding="utf-8")
     m.open_model(str(out))
     assert [x["name"] for x in json.loads(m.mechanism())["strings"]] == ["hoist"]
     assert json.loads(m.remove_string("hoist"))["strings"] == []
@@ -1591,7 +1591,7 @@ def test_a_rubber_belt_round_two_pulleys(tmp_path, monkeypatch):
     assert ins["strings_page"][0].startswith("belt drive: a rubber band round the 32123b (p10)")
     out = tmp_path / "belt.ldr"
     m.save_model(str(out))
-    assert "0 !BRICKCAD BELT drive p10 p9" in out.read_text()
+    assert "0 !BRICKCAD BELT drive p10 p9" in out.read_text(encoding="utf-8")
     m.open_model(str(out))
     assert json.loads(m.mechanism())["gear_meshes"][0]["belt"] == "drive"
     assert json.loads(m.remove_belt("drive"))["belts"] == []
@@ -1933,12 +1933,12 @@ def test_a_small_piece_joined_to_nothing_stops_no_motion(lib, analyzer, tmp_path
     30 parts; over 3 here, for a stack of 4 plates) stands where it is drawn, stops the arm, and is named as
     joined to nothing."""
     from brickcad import motion
-    base = (FIX / "arm_between_faces.ldr").read_text().splitlines()
+    base = (FIX / "arm_between_faces.ldr").read_text(encoding="utf-8").splitlines()
     i2 = base.index("0 !BRICKCAD ID p2") + 1
     assert base[i2].startswith("1 72 0 -8 10 ")
     base[i2] = base[i2].replace("1 72 0 -8 10 ", "1 72 0 -8 30 ")
     small = tmp_path / "small.ldr"
-    small.write_text("\n".join(base) + "\n")
+    small.write_text("\n".join(base) + "\n", encoding="utf-8")
     s = Session.open(small, lib=lib, analyzer=analyzer)
     assert "p2" in {p for piece in s.check()["loose"] for p in (piece if isinstance(piece, list) else [piece])}
     m = s.mechanism()
@@ -1959,7 +1959,7 @@ def test_a_small_piece_joined_to_nothing_stops_no_motion(lib, analyzer, tmp_path
     for i in range(2):
         rows += [f"0 !BRICKCAD ID p{20 + i}", f"1 72 0 {32 + 8 * i} 10 1 0 0 0 1 0 0 0 1 3020.dat"]
     large = tmp_path / "large.ldr"
-    large.write_text("\n".join(rows + ["0 STEP", "0 NOFILE", ""]))
+    large.write_text("\n".join(rows + ["0 STEP", "0 NOFILE", ""]), encoding="utf-8")
     s = Session.open(large, lib=lib, analyzer=analyzer)
     d = s.drive("p5", -200)
     assert not d["reached"] and -140 < d["stopped"]["at"] < -90
@@ -2272,14 +2272,14 @@ def test_a_driving_ring_holds_the_gear_it_stands_in(tmp_path, monkeypatch):
     # saved with the model, and read again
     f = tmp_path / "in_gear.ldr"
     m.save_model(str(f))
-    assert "0 !BRICKCAD SHIFT p6 p8" in f.read_text()
+    assert "0 !BRICKCAD SHIFT p6 p8" in f.read_text(encoding="utf-8")
     m.open_model(str(f))
     assert json.loads(m.mechanism())["driving_rings"]["rings"][0]["holds"] == "p8"
     # back in the middle: as drawn, nothing is left to note
     assert json.loads(m.shift("p6"))["holds"] is None
     assert json.loads(m.mechanism())["degrees_of_freedom"] == 2
     m.save_model(str(f))
-    assert "SHIFT" not in f.read_text()
+    assert "SHIFT" not in f.read_text(encoding="utf-8")
     m.shift("p6", "p7")
     m.undo()
     assert json.loads(m.mechanism())["driving_rings"]["rings"][0]["holds"] is None
@@ -2327,11 +2327,11 @@ def test_a_ring_drawn_in_a_gear_and_a_gear_turned_the_wrong_way(tmp_path, monkey
     files are drawn so), and the builder is told to turn it round."""
     from brickcad import mcp_server as m
     monkeypatch.setenv("BRICKCAD_OUT", str(tmp_path))
-    src = (FIX / "gearbox_two_rings.ldr").read_text()
+    src = (FIX / "gearbox_two_rings.ldr").read_text(encoding="utf-8")
     ring2 = "1 4 50 0 0 0 0 1 0 1 0 -1 0 0 18947.dat"
     assert src.count(ring2) == 1
     f = tmp_path / "drawn_in_gear.ldr"
-    f.write_text(src.replace(ring2, ring2.replace("1 4 50 0 0", "1 4 40 0 0")))
+    f.write_text(src.replace(ring2, ring2.replace("1 4 50 0 0", "1 4 40 0 0")), encoding="utf-8")
     m.open_model(str(f))
     k = json.loads(m.mechanism())
     r2 = next(r for r in k["driving_rings"]["rings"] if r["ring"] == "p10")
@@ -2346,7 +2346,7 @@ def test_a_ring_drawn_in_a_gear_and_a_gear_turned_the_wrong_way(tmp_path, monkey
     old = src.replace("0 0 1 0 1 0 -1 0 0 18946.dat", "0 0 1 0 1 0 -1 0 0 6542b.dat")
     assert old.count("6542b.dat") == 2
     f2 = tmp_path / "one_faced.ldr"
-    f2.write_text(old)
+    f2.write_text(old, encoding="utf-8")
     m.open_model(str(f2))
     r2 = next(r for r in json.loads(m.mechanism())["driving_rings"]["rings"] if r["ring"] == "p10")
     assert "turn the gear round" in r2["can_hold"]["p12"] and r2["can_hold"]["p11"] == "16 teeth"
@@ -2829,7 +2829,7 @@ def test_a_motor_at_the_head_of_its_cable_is_a_part(tmp_path, monkeypatch):
         "0 !LDCAD CONTENT [type=path] [addFallBack=default] [looped=false]",
         "0 !LDCAD PATH_CAP [group=start] [color=71] [posOri=0 0 0 1 0 0 0 1 0 0 0 1] [part=99499.dat] [extraLen=0mm]",
         "0 !LDCAD GENERATED [generator=LDCad 1.5]",
-        "1 71 0 0 0 1 0 0 0 1 0 0 0 1 99499.dat", "0 NOFILE", ""]))
+        "1 71 0 0 0 1 0 0 0 1 0 0 0 1 99499.dat", "0 NOFILE", ""]), encoding="utf-8")
     m.open_model(str(p))
     rows = {r["id"]: r for r in json.loads(m.list_parts(joins=True))["parts"]}
     motor = next(i for i, r in rows.items() if r["part"] == "99499")
@@ -2846,7 +2846,7 @@ def test_the_changeover_catch_of_2022_sits_on_its_axle(tmp_path, monkeypatch):
     from brickcad import mcp_server as m
     monkeypatch.setenv("BRICKCAD_OUT", str(tmp_path))
     f = tmp_path / "catch.ldr"
-    f.write_text("0 a catch on its axle\n1 0 0 0 0 1 0 0 0 1 0 0 0 1 51149.dat\n1 7 0 0 -20 1 0 0 0 1 0 0 0 1 3705.dat\n")
+    f.write_text("0 a catch on its axle\n1 0 0 0 0 1 0 0 0 1 0 0 0 1 51149.dat\n1 7 0 0 -20 1 0 0 0 1 0 0 0 1 3705.dat\n", encoding="utf-8")
     m.open_model(str(f))
     c = json.loads(m.check())
     assert (c["joints"], c["pieces"], c["n_collisions"]) == (1, 1, 0)
@@ -2864,7 +2864,7 @@ def test_a_ring_in_the_clutch_of_an_old_gear_is_no_clash(tmp_path, monkeypatch):
     for name, gear, n in (("clutch", "1 2 0 0 30 1 0 0 0 -1 0 0 0 -1 6542a.dat", 0),
                           ("solid", "1 2 0 0 30 1 0 0 0 1 0 0 0 1 6542a.dat", 1)):
         f = tmp_path / f"{name}.ldr"
-        f.write_text(f"0 a ring in a gear\n{ring}\n{gear}\n")
+        f.write_text(f"0 a ring in a gear\n{ring}\n{gear}\n", encoding="utf-8")
         m.open_model(str(f))
         assert json.loads(m.check())["n_collisions"] == n, name
 
@@ -2896,7 +2896,7 @@ def test_a_cylinder_in_another_variant_is_found_with_its_rod(lib, analyzer, tmp_
     p = tmp_path / "grab_cylinder.ldr"
     p.write_text("\n".join(["0 FILE grab_cylinder.ldr", "0 grab_cylinder", "0 Name: grab_cylinder.ldr", "0 Author: brickcad",
                             "0 !LDRAW_ORG Unofficial_Model", "0 !BRICKCAD ID p1", "1 71 0 0 0 1 0 0 0 1 0 0 0 1 2947.dat",
-                            "0 !BRICKCAD ID p2", f"1 0 {row} 2944.dat", "0 STEP", "0 NOFILE"]) + "\n")
+                            "0 !BRICKCAD ID p2", f"1 0 {row} 2944.dat", "0 STEP", "0 NOFILE"]) + "\n", encoding="utf-8")
     s = Session.open(p, lib=lib, analyzer=analyzer)
     mech, insts, owners, _, _ = motion.build(s)
     sl, _ = motion._loose_struts(lib, insts)
@@ -2910,11 +2910,11 @@ def test_a_part_on_a_flexible_axle_stops_what_meets_it(lib, analyzer, tmp_path):
     The same brick with a flexible axle laid from the frame into its hole is held there - no connector of the
     drawn run says so - and is the arm's stop: 42056's front lid comes to rest on a joiner that two flexible
     axles hold between them, and went on 43 degrees through it. check() still lists the brick as loose."""
-    base = (FIX / "arm_between_faces.ldr").read_text().splitlines()
+    base = (FIX / "arm_between_faces.ldr").read_text(encoding="utf-8").splitlines()
     i2 = base.index("0 !BRICKCAD ID p2") + 1
     base[i2] = "1 72 40 -64 30 1 0 0 0 1 0 0 0 1 3700.dat"
     p = tmp_path / "held.ldr"
-    p.write_text("\n".join(base) + "\n")
+    p.write_text("\n".join(base) + "\n", encoding="utf-8")
     s = Session.open(p, lib=lib, analyzer=analyzer)
     t = s.travel("p5")
     assert t["range"][0] < -170 and [r["part"] for r in t["ends"][0]["through_loose_parts"]] == ["p2"]
@@ -3018,12 +3018,12 @@ def test_rolling_ties_the_wheels_on_the_table_to_it(lib, analyzer, tmp_path, mon
     assert _motion.build(s, rolling=True)[0] is not kept
     # a tyre drawn 0.3 LDU off its rim: the wheel is held about its joint's line, not the drawing's (held
     # about a line it cannot turn about, every ratio came out a twentieth of a percent off: -503.8 for -504)
-    lines = (FIX / "diff_car.mpd").read_text().splitlines()
+    lines = (FIX / "diff_car.mpd").read_text(encoding="utf-8").splitlines()
     i13 = lines.index("0 !BRICKCAD ID p13") + 1
     assert lines[i13] == "1 0 95 10 80 0 0 1 0 1 0 -1 0 0 44309.dat"
     lines[i13] = "1 0 95 10.3 80 0 0 1 0 1 0 -1 0 0 44309.dat"
     off = tmp_path / "tyre_off.mpd"
-    off.write_text("\n".join(lines) + "\n")
+    off.write_text("\n".join(lines) + "\n", encoding="utf-8")
     d = Session.open(off, lib=lib, analyzer=analyzer).drive("p9", 360, rolling=True)
     assert d["reached"] and _row(d, "p20")["turned"] == pytest.approx(-504.0, abs=0.02)
     # no wheels, no road: said, by drive() and by the gearbox's table
@@ -3279,7 +3279,7 @@ def test_a_block_on_two_parallel_axles_slides_along_them(tmp_path, monkeypatch):
                  "1 4 40 -96 -80 0 0 1 0 1 0 -1 0 0 3894.dat\n"
                  "1 0 -10 -86 -120 1 0 0 0 1 0 0 0 1 3706.dat\n"
                  "1 0 -10 -86 -80 1 0 0 0 1 0 0 0 1 3706.dat\n"
-                 "1 14 -70 -86 -100 1 0 0 0 0 -1 0 1 0 32184.dat\n")
+                 "1 14 -70 -86 -100 1 0 0 0 0 -1 0 1 0 32184.dat\n", encoding="utf-8")
     m.open_model(str(f))
     # the axles run x -70..50 and the brick's holes x 30..50: out (-x) they leave it after 10 LDU, half a stud
     # left in; in (+x) the block meets the brick after 90

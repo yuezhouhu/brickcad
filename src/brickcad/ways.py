@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import re
 
-import coal
 import numpy as np
 
+from .coalfcl import coal
 from .collide import DELTA, Collider
 
 UP = np.array([0.0, -1.0, 0.0])

@@ -3306,7 +3306,7 @@ def test_a_model_from_another_file_brought_in_at_its_plot(m, tmp_path):
     assert "house-2.ldr" not in {x.name for x in s.models[s.main].refs}
     before = sorted(x["id"] for x in J(m.list_parts(model="bakery.ldr"))["parts"])
     J(m.save_model(str(tmp_path / "city.mpd")))
-    text = (tmp_path / "city.mpd").read_text()
+    text = (tmp_path / "city.mpd").read_text(encoding="utf-8")
     assert text.count("0 FILE sticker-") == 1 and "0 FILE bakery-floor1.ldr" in text
     J(m.open_model(str(tmp_path / "city.mpd")))
     assert sorted(x["id"] for x in J(m.list_parts(model="bakery.ldr"))["parts"]) == before
@@ -3622,7 +3622,7 @@ def test_a_plot_kept_for_a_block_says_what_is_put_into_it(m, tmp_path):
                         {"part": "3005", "color": "Red", "cell": [20, 3], "level": 1}]))
     assert list(p["into_reserved"]["areas"]) == ["B"] and len(p["into_reserved"]["areas"]["B"]["parts"]) == 1
     J(m.save_model(str(tmp_path / "site.mpd")))
-    assert "0 !BRICKCAD RESERVE B 12 2 17 7" in (tmp_path / "site.mpd").read_text()
+    assert "0 !BRICKCAD RESERVE B 12 2 17 7" in (tmp_path / "site.mpd").read_text(encoding="utf-8")
     J(m.open_model(str(tmp_path / "site.mpd")))
     assert [x["name"] for x in J(m.reserve())["reserved"]] == ["A", "B"]
     J(m.reserve(name="B", free=True))
@@ -3656,7 +3656,7 @@ def test_a_row_kept_bare_between_two_levels_says_what_reaches_over_it(m, tmp_pat
     assert J(m.reserve())["reserved"][0]["placed_in_it"] == 3                       # (the brick, the tree, the storey)
     path = tmp_path / "inn.mpd"
     J(m.save_model(str(path)))
-    assert "0 !BRICKCAD RESERVE pavement 0 0 15 0 1 24" in path.read_text()
+    assert "0 !BRICKCAD RESERVE pavement 0 0 15 0 1 24" in path.read_text(encoding="utf-8")
     J(m.open_model(str(path)))
     assert J(m.reserve())["reserved"][0]["levels"] == [1, 24]
     assert "error" in J(m.reserve([[0, 1], [3, 1]], name="x", levels=[4, 4]))
@@ -3675,7 +3675,7 @@ def test_a_plans_rules_go_into_each_builders_model_and_are_checked_again_at_the_
     assert J(m.reserve([[32, 4], [63, 35]], name="B_height", levels=[30], why="block B no higher than level 30"))["levels"] == [30, 999]
     site = tmp_path / "site.mpd"
     J(m.save_model(str(site)))
-    assert "0 !BRICKCAD RESERVE_WHY kerb_row row k 4 stays bare up to the canopies" in site.read_text()
+    assert "0 !BRICKCAD RESERVE_WHY kerb_row row k 4 stays bare up to the canopies" in site.read_text(encoding="utf-8")
     # builder A: its plot and the rules over it, not B's height limit
     m.new_model("block_A")
     t = J(m.reserve(plan=str(site), name="A"))

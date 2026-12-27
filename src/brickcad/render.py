@@ -190,6 +190,43 @@ def project(points, bbox, size=(800, 600), view: "View | None" = None):
 _GL = threading.RLock()
 
 
+def _windows_context(moderngl):
+    """A context made and released on a daemon thread that stays alive for the process. On Windows (WGL) a
+    context's hidden window and device context belong to the thread that made it and are destroyed with it, and
+    `with ctx` restores whatever context was current before, so right after creation it stays current on the
+    thread that made it; releasing it there lets each drawing thread make it current in turn."""
+    out = {}
+    ready = threading.Event()
+
+    def make():
+        try:
+            ctx = moderngl.create_standalone_context(require=330)
+            ctx.__exit__(None, None, None)                # (release it from this thread)
+            out["ctx"] = ctx
+        except BaseException as e:
+            out["error"] = e
+        finally:
+            ready.set()
+        if "ctx" in out:
+            # (keep the thread, and the context's window, alive - and answering: Windows takes a window whose
+            # thread reads no messages for one that hangs)
+            import ctypes
+            from ctypes import wintypes
+            user32, msg = ctypes.WinDLL("user32"), wintypes.MSG()
+            user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+            user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+            user32.DispatchMessageW.restype = ctypes.c_ssize_t
+            while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                user32.DispatchMessageW(ctypes.byref(msg))
+            threading.Event().wait()
+
+    threading.Thread(target=make, name="brickcad-render-gl", daemon=True).start()
+    ready.wait()
+    if "error" in out:
+        raise out["error"]
+    return out["ctx"]
+
+
 def _standalone_context():
     """An OpenGL 3.3 context without a window. macOS and a Linux desktop give one as they are; a Linux machine
     with no display (a server, a container, a virtual machine) has no X server to ask, and there the context
@@ -207,6 +244,8 @@ def _standalone_context():
         backends = ["egl", None] if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY") else [None, "egl"]
     for backend in backends:
         try:
+            if sys.platform == "win32":
+                return _windows_context(moderngl)
             if backend is None:
                 return moderngl.create_standalone_context(require=330)
             return moderngl.create_standalone_context(require=330, backend=backend)
@@ -215,7 +254,9 @@ def _standalone_context():
     raise RuntimeError("no OpenGL 3.3 context could be made for rendering (" + "; ".join(tried) + "). On a Linux "
                        "machine without a display install Mesa's EGL, libGL and the software driver - Debian/Ubuntu: "
                        "`apt install libegl1 libgl1 libgl1-mesa-dri`, Fedora: "
-                       "`dnf install mesa-libEGL mesa-libGL mesa-dri-drivers`")
+                       "`dnf install mesa-libEGL mesa-libGL mesa-dri-drivers`. On Windows install the graphics "
+                       "card's own driver: Remote Desktop or a virtual machine without one may only offer OpenGL "
+                       "1.1, for which Mesa's opengl32.dll for Windows is the remedy")
 
 
 def _current(fn):
